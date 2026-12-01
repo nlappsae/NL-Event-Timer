@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NL Event Timer</title>
+<meta name="description" content="Free, open-source countdown timer for events and stages on Windows 10 and 11. Seven-segment countdown on the stage display, messages to the speaker, Bitfocus Companion control. 100% created with Claude.">
+<meta property="og:title" content="NL Event Timer">
+<meta property="og:description" content="Free, open-source countdown timer for events and stages on Windows.">
+<meta property="og:image" content="https://nlappsae.github.io/nl-event-timer/images/output-running.png">
+<link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --stage:#000;
+  --green:#25D366;
+  --amber:#FF9F1C;
+  --red:#FF2D2D;
+  --paper:#EEF1F5;
+  --ink:#151A22;
+  --muted:#525C6B;
+  --line:#CDD3DC;
+  --link:#1A56C8;
+  --panel:#FFFFFF;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 Barlow,system-ui,sans-serif}
+a{color:var(--link);text-underline-offset:2px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--link);outline-offset:3px;border-radius:4px}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.08;margin:0}
+h2{font-size:clamp(32px,4.2vw,46px);font-weight:600;letter-spacing:-.005em}
+h3{font-size:23px;font-weight:600}
+p{margin:0 0 1em}
+code{font:500 .9em/1.4 Consolas,"Cascadia Mono",ui-monospace,monospace;background:#E1E6ED;padding:.1em .35em;border-radius:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* Hero: the stage display itself */
+.stage{background:var(--stage);color:#fff;position:relative}
+.bar{height:8px;background:#1b1b1b}
+.bar i{display:block;height:100%;width:100%;background:var(--green);transition:width .25s linear}
+.stage nav{display:flex;align-items:center;gap:22px;padding:18px 0 0;font-size:15px}
+.stage nav .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:600 20px "Barlow Condensed",sans-serif;margin-right:auto}
+.stage nav .brand img{width:28px;height:28px}
+.stage nav a{color:#B9C0CA;text-decoration:none}
+.stage nav a:hover{color:#fff}
+.screen{position:relative;margin:clamp(36px,7vw,80px) 0 0;min-height:clamp(150px,24vw,280px);display:flex;flex-direction:column;justify-content:center}
+#time{color:var(--green);font-size:clamp(84px,17vw,210px);line-height:1}
+#time.amber{color:var(--amber)}
+#time.red{color:var(--red)}
+.blinkoff #time.red.blink{opacity:.12}
+#msg{position:absolute;inset:0;display:none;align-items:center;color:var(--red);
+  font:900 clamp(46px,10vw,124px)/1 "Arial Black","Segoe UI Black",Arial,sans-serif;letter-spacing:-.01em}
+.showmsg #msg{display:flex}
+.showmsg #time{opacity:0}
+#low{visibility:hidden;min-height:1.05em;color:var(--red);margin-top:18px;font:900 clamp(26px,5vw,58px)/1.05 "Arial Black","Segoe UI Black",Arial,sans-serif}
+.showlow #low{visibility:visible}
+.blinkoff #msg,.blinkoff #low{opacity:.12}
+.demo{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0}
+.demo button{font:500 15px Barlow,sans-serif;color:#E8EAED;background:#161a20;border:1px solid #2c323b;border-radius:6px;padding:7px 14px;cursor:pointer}
+.demo button:hover{background:#20262e}
+.demo .hint{color:#7d8592;font-size:14px;align-self:center;margin-left:6px}
+.intro{display:grid;grid-template-columns:1fr;gap:36px;padding:clamp(48px,7vw,84px) 0 clamp(48px,6vw,72px);border-top:1px solid #1f242b;margin-top:clamp(40px,6vw,64px)}
+.intro h1{font-size:clamp(42px,6vw,76px);max-width:15em;font-weight:700;letter-spacing:-.01em}
+.intro p{color:#B9C0CA;font-size:19px;max-width:34em;margin:18px 0 0}
+.get{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:12px;background:var(--green);color:#03140a;text-decoration:none;font:600 20px "Barlow Condensed",sans-serif;padding:14px 24px;border-radius:8px}
+.btn:hover{background:#3be07a}
+.btn small{font:500 14px Barlow,sans-serif;opacity:.75}
+.get .meta{color:#8d95a1;font-size:14px;line-height:1.5}
+.get .meta a{color:#B9C0CA}
+
+/* Sections */
+section{padding:clamp(56px,8vw,96px) 0;border-bottom:1px solid var(--line)}
+.lead{max-width:40em;color:var(--muted);font-size:19px;margin-top:14px}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px;margin-top:40px}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border-radius:6px;background:#000}
+figcaption{margin-top:10px;color:var(--muted);font-size:15.5px;max-width:34em}
+figcaption b{color:var(--ink);font-weight:600}
+.control{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:40px;margin-top:40px;align-items:start}
+.control img{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 1px 0 var(--line),0 12px 32px rgba(21,26,34,.14)}
+.feat{list-style:none;padding:0;margin:0}
+.feat li{padding:14px 0;border-top:1px solid var(--line)}
+.feat li:first-child{border-top:0;padding-top:0}
+.feat b{display:block;font-weight:600}
+.feat span{color:var(--muted);font-size:16px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0;font-size:16px}
+.keys dt{font:600 15px Consolas,"Cascadia Mono",monospace;white-space:nowrap}
+.keys dd{margin:0;color:var(--muted)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.quick li{background:#000;color:var(--red);font:900 13px "Arial Black",Arial,sans-serif;padding:7px 10px;border-radius:4px}
+.quick li kbd{color:#8d95a1;font:600 12px Barlow,sans-serif;margin-right:6px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:40px}
+.cols p{color:var(--muted);font-size:16px;margin-top:10px}
+pre{margin:14px 0 0;background:#151A22;color:#DDE2E9;padding:14px 16px;border-radius:6px;overflow:auto;font:14px/1.55 Consolas,"Cascadia Mono",monospace}
+.files{margin-top:36px;border-top:1px solid var(--line)}
+.file{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;padding:18px 0;border-bottom:1px solid var(--line);align-items:center}
+.file a{font-weight:600;word-break:break-all}
+.file span{color:var(--muted);font-size:15px}
+.file em{font-style:normal;color:var(--muted);font-size:15px;white-space:nowrap}
+.steps{max-width:42em;margin:32px 0 0;padding-left:1.3em}
+.steps li{margin:0 0 .6em;padding-left:.2em}
+.made{background:var(--panel);border-bottom:0}
+.made .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;margin-top:28px}
+.made h2 + p{margin-top:14px;font-size:19px;max-width:38em}
+.made p{color:var(--ink)}
+.made .small p{color:var(--muted);font-size:16px}
+footer{background:#000;color:#8d95a1;font-size:15px;padding:36px 0 44px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+footer a{color:#B9C0CA}
+footer .who{margin-right:auto}
+
+@media (max-width:860px){
+  .control,.made .grid{grid-template-columns:1fr}
+  .intro{gap:28px}
+  .cols{grid-template-columns:1fr;gap:28px}
+}
+@media (max-width:620px){
+  .wrap{padding:0 16px}
+  .shots{grid-template-columns:1fr}
+  .stage nav a:not(.brand){display:none}
+  .stage nav a.gh{display:inline}
+  .demo .hint{display:none}
+  .file{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .bar i{transition:none}
+  .blinkoff #time.red.blink,.blinkoff #msg,.blinkoff #low{opacity:1}
+}
+</style>
+</head>
+<body>
+
+<header class="stage">
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a class="brand" href="#top" id="top"><img src="images/icon.svg" alt="">NL Event Timer</a>
+      <a href="#speaker">Stage display</a>
+      <a href="#operator">Control</a>
+      <a href="#remote">Remote</a>
+      <a href="#download">Download</a>
+      <a class="gh" href="https://github.com/nlappsae/nl-event-timer">GitHub</a>
+    </nav>
+
+    <div class="screen" id="screen" aria-label="Demo of the stage display">
+      <div id="time" role="timer" aria-live="off"></div>
+      <div id="low" aria-live="polite"></div>
+      <div id="msg"></div>
+    </div>
+    <div class="demo" aria-label="Demo controls">
+      <button type="button" id="bToggle">Pause</button>
+      <button type="button" id="bJog">+10 s</button>
+      <button type="button" id="bMsg">Send “Please wrap up”</button>
+      <button type="button" id="bReset">Reset</button>
+      <span class="hint">A live demo of what the speaker sees.</span>
+    </div>
+
+    <div class="intro">
+      <div>
+        <h1>The countdown your speakers can read from the back of the room</h1>
+        <p>A free, open-source event timer for Windows 10 and 11. Run it from your laptop screen; the countdown fills the stage display. Messages, presets and Companion control included.</p>
+      </div>
+      <div class="get">
+        <a class="btn" href="download/NL-Event-Timer-v0.5.2-win64.zip">Download for Windows <small>v0.5.2 · 5.7 MB</small></a>
+        <div class="meta">Portable exe, no installer. MIT licence.<br><a href="https://github.com/nlappsae/nl-event-timer">Source code on GitHub</a></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="speaker">
+  <div class="wrap">
+    <h2>What the speaker sees</h2>
+    <p class="lead">Seven-segment digits, drawn sharp at any size, full screen on the extended display. Green while there is time, orange under the warning threshold, red at zero.</p>
+    <div class="shots">
+      <figure>
+        <img src="images/output-running.png" alt="Green countdown 00:13:24 with progress bar" width="1280" height="720" loading="lazy">
+        <figcaption><b>Counting down.</b> The bar along the top shows how much time is left.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/output-warning-message.png" alt="Orange countdown with a red message underneath" width="1280" height="720" loading="lazy">
+        <figcaption><b>Under the threshold.</b> The time turns orange; messages blink red in the lower 43% and size themselves to fit.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/output-takeover.png" alt="Red message filling the whole screen" width="1280" height="720" loading="lazy">
+        <figcaption><b>Time is up.</b> A message sent at zero takes over the whole screen.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/output-negative.png" alt="Red negative time -00:01:23" width="1280" height="720" loading="lazy">
+        <figcaption><b>Over time.</b> Optionally keep counting into negative so the speaker sees how far over they are.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="operator">
+  <div class="wrap">
+    <h2>What you control</h2>
+    <p class="lead">One window on your main screen, scaled to fit anything from a small laptop to a 4K monitor.</p>
+    <div class="control">
+      <img src="images/control.png" alt="NL Event Timer control window with presets, jog, messages and over time panel" width="1600" height="900" loading="lazy">
+      <ul class="feat">
+        <li><b>Nine presets and a two-row jog</b><span>±1 s, ±5 s, ±1 min and ±5 min, while running or paused.</span></li>
+        <li><b>Over time, always in view</b><span>How long the speaker has run past zero, even if the stage display holds at 00:00:00.</span></li>
+        <li><b>Picks the display for you</b><span>One extended display is chosen automatically; with more, choose from a list.</span></li>
+        <li><b>Background picture</b><span>Put your event artwork behind the time, darkened so the digits stay readable.</span></li>
+        <li><b>Built for live shows</b><span>Survives a crash or power cut and carries on with the right time. A watchdog restarts it; Windows stays awake.</span></li>
+      </ul>
+    </div>
+
+    <div class="cols">
+      <div>
+        <h3>Quick messages</h3>
+        <p>One key each, all editable.</p>
+        <ul class="quick">
+          <li><kbd>F1</kbd>TIME UP</li><li><kbd>F2</kbd>PLEASE WRAP UP</li><li><kbd>F3</kbd>PLEASE SPEAK LOUDER</li><li><kbd>F4</kbd>NO Q&amp;A</li>
+          <li><kbd>F5</kbd>PLEASE TAKE MORE Qs</li><li><kbd>F6</kbd>PLEASE END THE SESSION</li><li><kbd>F7</kbd>PLEASE ANNOUNCE THE BREAK</li><li><kbd>F8</kbd>PLEASE ANNOUNCE THE NEXT SESSION</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Keyboard</h3>
+        <p>Everything important without the mouse.</p>
+        <dl class="keys">
+          <dt>Space</dt><dd>Start / pause</dd>
+          <dt>R</dt><dd>Reset</dd>
+          <dt>1 – 9</dt><dd>Load a preset</dd>
+          <dt>← →</dt><dd>−5 s / +5 s</dd>
+          <dt>↑ ↓</dt><dd>+1 min / −1 min</dd>
+          <dt>Enter</dt><dd>Send the typed message</dd>
+          <dt>Esc</dt><dd>Clear the message</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>Settings</h3>
+        <p>Warning threshold, all three colours, time size, auto-clear time for messages, negative count, background picture and network ports.</p>
+        <p><a href="images/settings.png">See the settings window</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="remote">
+  <div class="wrap">
+    <h2>Control it from anywhere on the network</h2>
+    <div class="cols">
+      <div>
+        <h3>Bitfocus Companion</h3>
+        <p>A module with more than 70 ready-made, colour-coded buttons: start and pause with the live time on the button, presets, jog, quick messages, output modes. Buttons light up for over time and the message on screen.</p>
+      </div>
+      <div>
+        <h3>Browser pages</h3>
+        <p>A control page for a second laptop or tablet, and a read-only copy of the stage display for confidence monitors and phones.</p>
+        <pre>http://&lt;IP&gt;:8181/control
+http://&lt;IP&gt;:8181/</pre>
+      </div>
+      <div>
+        <h3>HTTP and TCP</h3>
+        <p>Simple commands for show-control systems: one per line on TCP 6100, or plain URLs.</p>
+        <pre>/api/toggle
+/api/preset/3
+/api/jog/+60
+/api/msg?text=WRAP%20UP</pre>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:36px">There is no password. Use it on a show network you trust.</p>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download</h2>
+    <p class="lead">Version 0.5.2 for Windows 10 and 11, 64-bit. Needs the Microsoft Edge WebView2 Runtime, which almost every Windows PC already has.</p>
+    <div class="files">
+      <div class="file">
+        <div><a href="download/NL-Event-Timer-v0.5.2-win64.zip">NL-Event-Timer-v0.5.2-win64.zip</a><br><span>The app, the user manual and the Companion module</span></div>
+        <em>5.7 MB</em>
+      </div>
+      <div class="file">
+        <div><a href="download/nltimer-0.5.2-companion4.tgz">nltimer-0.5.2-companion4.tgz</a><br><span>Companion module for Companion 4.x</span></div>
+        <em>22 KB</em>
+      </div>
+      <div class="file">
+        <div><a href="download/nltimer-0.5.2-companion3.tgz">nltimer-0.5.2-companion3.tgz</a><br><span>Companion module for Companion 3.4 – 3.5</span></div>
+        <em>22 KB</em>
+      </div>
+      <div class="file">
+        <div><a href="download/SHA256SUMS.txt">SHA256SUMS.txt</a><br><span>Checksums to verify the downloads</span></div>
+        <em>1 KB</em>
+      </div>
+    </div>
+    <ol class="steps">
+      <li>Unzip anywhere, a USB stick is fine, and double-click <b>NL Event Timer.exe</b>.</li>
+      <li>The exe is not code-signed, so Windows may say “Windows protected your PC”. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+      <li>Set Windows to extend your displays (<b>Win+P → Extend</b>). The countdown goes to the extended display by itself.</li>
+      <li>For Companion, allow the app through Windows Firewall on private networks and import the module in <b>Modules → Import module package</b>.</li>
+    </ol>
+    <p class="lead" style="margin-top:24px">Prefer to build it yourself? The <a href="https://github.com/nlappsae/nl-event-timer#build-from-source">source and build steps</a> are on GitHub. One command, Go 1.24, no other downloads.</p>
+  </div>
+</section>
+
+<section class="made" id="made">
+  <div class="wrap">
+    <h2>100% created with Claude</h2>
+    <p>Every line of code in NL Event Timer, the Companion module, this website and the documentation were made by Claude, Anthropic’s AI model, in conversation with Neville Lobo, who set the requirements, tested each build and decided what went in. No code was written by hand.</p>
+    <div class="grid small">
+      <div>
+        <h3>Use it at your own risk</h3>
+        <p>The software is free and provided as is, without any warranty. It has been tested automatically and on real Windows machines, but not independently audited. Test it on your own equipment before every event and keep a backup timer for anything that can’t go wrong.</p>
+      </div>
+      <div>
+        <h3>Independent and open</h3>
+        <p>MIT licensed: use, change and share it, including commercially. NL Event Timer is not affiliated with Anthropic, Irisdown, Bitfocus or Microsoft. Read the <a href="https://github.com/nlappsae/nl-event-timer/blob/main/DISCLAIMER.md">full disclaimer</a> and <a href="https://github.com/nlappsae/nl-event-timer/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="who">Developed by Neville Lobo using Claude, with inputs from Michael Danny Raj.</span>
+    <a href="https://github.com/nlappsae/nl-event-timer">GitHub</a>
+    <a href="https://github.com/nlappsae/nl-event-timer/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/nlappsae/nl-event-timer/issues">Report a problem</a>
+    <a href="https://github.com/nlappsae/nl-event-timer/blob/main/LICENSE">MIT licence</a>
+  </div>
+</footer>
+
+<script src="seg.js"></script>
+<script>
+(function(){
+  var START = 75, WARN = 30;            // demo: 1:15 countdown, orange under 0:30
+  var left = START, running = true, last = Date.now(), acc = 0;
+  var timeEl = document.getElementById('time'), bar = document.getElementById('bar');
+  var stage = document.querySelector('.stage');
+  var bToggle = document.getElementById('bToggle');
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function fmt(s){ s = Math.max(0, s); var h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+    return (h<10?'0':'')+h+':'+(m<10?'0':'')+m+':'+(x<10?'0':'')+x; }
+  function color(){ return left <= 0 ? 'red' : left <= WARN ? 'amber' : 'green'; }
+  var low = document.getElementById('low'), msg = document.getElementById('msg'), text = '', msgUntil = 0;
+  function render(){
+    segText(timeEl, fmt(left));
+    var c = color();
+    timeEl.className = c === 'green' ? '' : c === 'amber' ? 'amber' : 'red blink';
+    bar.style.width = (Math.max(0, left) / START * 100) + '%';
+    bar.style.background = 'var(--' + c + ')';
+    var showing = Date.now() < msgUntil;
+    // As in the app: a message sits under the time while there is time left,
+    // and fills the screen at zero.
+    low.textContent = msg.textContent = text;
+    stage.classList.toggle('showlow', showing && left > 0);
+    stage.classList.toggle('showmsg', showing && left <= 0);
+    bToggle.textContent = running ? 'Pause' : 'Start';
+  }
+  function send(t){ text = t; msgUntil = Date.now() + 5000; }
+  var zeroAt = 0;
+  function tick(){
+    var now = Date.now(); acc += now - last; last = now;
+    while (acc >= 1000) { acc -= 1000; if (running && left > 0) left--; }
+    if (left <= 0 && !zeroAt) { zeroAt = now; send('TIME UP'); }
+    if (left <= 0 && running && now - zeroAt > 9000) { left = START; zeroAt = 0; msgUntil = 0; } // loop the demo
+    if (left > 0) zeroAt = 0;
+    if (!reduce) stage.classList.toggle('blinkoff', Math.floor(now/500) % 2 === 1);
+    render();
+  }
+  bToggle.onclick = function(){ running = !running; acc = 0; last = Date.now(); render(); };
+  document.getElementById('bJog').onclick = function(){ left += 10; render(); };
+  document.getElementById('bReset').onclick = function(){ left = START; msgUntil = 0; zeroAt = 0; running = false; acc = 0; render(); };
+  document.getElementById('bMsg').onclick = function(){ send('PLEASE WRAP UP'); render(); };
+  render(); setInterval(tick, 125);
+})();
+</script>
+</body>
+</html>

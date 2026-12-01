@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NL Event Timer</title>
+<style>
+:root{
+  --bg:#121419;--bar:#0c0e12;--card:#1a1d23;--btn:#1e2128;--line:#2c313a;--text:#e8eaed;--mute:#9aa0a8;--soft:#c4c8ce;
+  --accent:#3b7bff;--accentbg:#243659;--green:#25d366;--red:#c62828;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13.5px/1.3 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--btn);border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--text)}
+button:hover{border-color:#3d4450;background:#232730}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input,select,textarea{background:var(--bar);border:1px solid var(--line);border-radius:6px;color:var(--text)}
+.app{height:100%;display:flex;flex-direction:column}
+#fit{position:fixed;left:0;top:0;width:100vw;height:100vh;transform-origin:0 0;overflow:hidden}
+header{height:38px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--bar);border-bottom:1px solid var(--line)}
+header img{width:20px;height:20px}
+.brand{font-weight:600;letter-spacing:.08em}
+.ver{color:var(--mute);font-size:12px}
+.hclock{display:flex;align-items:baseline;gap:8px;padding:0 12px;height:28px;align-self:center;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.hclock span{font-size:10.5px;letter-spacing:.1em;color:var(--mute)}
+.hclock b{font:600 17px/28px Consolas,"Cascadia Mono",monospace;color:var(--text);letter-spacing:.02em}
+.bgrow{display:flex;gap:12px;align-items:stretch}
+.card.overcard{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px}
+.overcard .otime{font-size:clamp(22px,calc(var(--vh,8.2px)*4.2),40px);display:flex;color:#5d636c;line-height:1}
+.overcard.on{border-color:#7a2626;background:#2a1517}
+.overcard.on .otime{color:var(--overc,#ff2d2d)}
+.overcard .otag{font-size:11px;font-weight:600;letter-spacing:.06em;color:#ffc14d;margin-left:8px}
+.bgthumb{width:160px;aspect-ratio:16/9;flex:none;border:1px solid var(--line);border-radius:6px;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px}
+.bgside{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.about{width:min(460px,92%);text-align:center}
+.about .abody{padding:24px 24px 8px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.about img{width:72px;height:72px}
+.about .aname{font-size:20px;font-weight:600}
+.about p{margin:0;color:var(--soft);line-height:1.5}
+.grow{flex:1 1 auto}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:4px;background:#555;display:inline-block}
+.dot.ok{background:var(--green)}.dot.err{background:#ff5252}
+.small{height:28px;padding:0 12px;border-radius:6px;font-size:12.5px}
+main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px;overflow:hidden}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.label{font-size:11px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.badge{font-size:12px;padding:3px 10px;border-radius:10px;font-weight:600;background:#2a2e36;color:var(--soft)}
+.badge.RUNNING{background:#0f3a20;color:#25d366}.badge.PAUSED{background:#3a2e10;color:#ffc14d}.badge.FINISHED{background:#3d1414;color:#ff6b6b}
+.bigtime{font-size:clamp(36px,min(5vw,calc(var(--vh,8.2px)*8)),78px);display:flex;justify-content:center;padding:2px 0;line-height:1}
+.pbar{height:6px;background:var(--line);border-radius:4px;overflow:hidden}
+.pbar div{height:6px;width:100%}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;color:var(--mute)}
+.stats b{display:block;font:500 15px/1.3 Consolas,"Cascadia Mono",monospace;color:var(--text)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.big{height:clamp(40px,calc(var(--vh,8.2px)*6),56px);font-size:16px;font-weight:600;border-radius:8px}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.primary:hover{background:#4f8aff;border-color:#4f8aff}
+.danger{background:var(--red);border-color:var(--red);color:#fff}
+.danger:hover{background:#d93636;border-color:#d93636}
+.jog{height:clamp(32px,calc(var(--vh,8.2px)*4.4),42px);font-weight:500}
+.hms{display:flex;align-items:flex-end;gap:8px}
+.hms label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--mute)}
+.hms input{width:60px;height:36px;text-align:center;font:500 18px Consolas,"Cascadia Mono",monospace}
+.hms .colon{padding-bottom:7px;color:var(--mute)}
+.preset{height:clamp(28px,calc(var(--vh,8.2px)*3.8),36px);font-size:13px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preset.on{background:var(--accentbg);border-color:var(--accent);color:#fff}
+.preset .k{color:var(--mute);margin-right:4px}.preset.on .k{color:#a9c8ff}
+.edit{background:transparent;border-style:dashed;color:var(--mute)}
+.preview{width:min(100%,calc(var(--vh,8.2px)*24*16/9));margin:0 auto;aspect-ratio:16/9;border:1px solid var(--line);border-radius:4px;background:#000;overflow:hidden;position:relative}
+.preview iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
+.seg{height:30px;padding:0 14px;border-radius:6px;font-size:13px}
+.seg.on{background:var(--accentbg);border-color:var(--accent);color:#fff}
+.check{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft);cursor:pointer}
+.check input{width:16px;height:16px;accent-color:var(--accent)}
+select{height:30px;padding:0 8px;font-size:12.5px;max-width:100%}
+.slider{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--soft)}
+.slider input{flex:1;accent-color:var(--accent)}
+.mono{font-family:Consolas,"Cascadia Mono",monospace}
+textarea{width:100%;height:40px;flex:none;resize:none;padding:8px 10px;font-size:15px}
+.msgstate{font-size:12px;font-weight:600;color:var(--mute)}
+.msgstate.on{color:#ff6b6b}
+.quick{min-height:clamp(36px,calc(var(--vh,8.2px)*5),46px);font-size:11.5px;line-height:1.15;text-align:left;padding:3px 8px;display:flex;align-items:center;gap:6px;overflow:hidden}
+.quick .t{overflow-wrap:anywhere}
+.quick .k{color:var(--mute);margin-right:6px}
+.outinfo{font-size:12px;color:var(--mute)}
+footer{height:26px;flex:none;display:flex;align-items:center;gap:18px;padding:0 16px;background:var(--bar);border-top:1px solid var(--line);font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden}
+footer kbd{font:inherit;color:var(--soft)}
+/* settings */
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:10}
+.modal.open{display:flex}
+.sheet{width:min(760px,94%);max-height:94%;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sheet h2{margin:0;font-size:15px;font-weight:600;padding:14px 18px;background:var(--bar);border-bottom:1px solid var(--line)}
+.sbody{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.sec{display:flex;flex-direction:column;gap:10px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--soft)}
+.field input[type=text],.field input[type=number]{height:34px;padding:0 10px;width:120px;font-family:Consolas,"Cascadia Mono",monospace;font-size:14px}
+.swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sw{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mute)}
+.sw input{width:100%;height:30px;padding:0;border:none;background:none;cursor:pointer}
+.plist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.plist label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.plist input{width:100%;height:32px;padding:0 8px;font-family:Consolas,"Cascadia Mono",monospace}
+.qlist{display:flex;flex-direction:column;gap:6px}
+.qlist label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.qlist input{flex:1;height:32px;padding:0 8px}
+.sfoot{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--line);background:var(--bar)}
+.note{font-size:12px;color:var(--mute)}
+.err{color:#ff8a80}
+.notice{position:absolute;left:50%;top:46px;transform:translateX(-50%);z-index:20;display:none;align-items:center;gap:14px;max-width:80vw;padding:10px 14px;background:#243659;border:1px solid var(--accent);border-radius:8px;color:#fff;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.notice.open{display:flex}
+.notice button{height:26px;padding:0 10px;border-radius:6px;font-size:12px}
+
+</style>
+</head>
+<body>
+<div id="fit">
+<div class="app">
+<header>
+  <img src="data:image/png;base64,__ICON__" alt="">
+  <div class="brand">NL Event Timer</div><div class="ver">v__VERSION__</div>
+  <div class="grow"></div>
+  <div class="hclock" title="Current time on this computer"><span>TIME</span><b id="hclock">--:--:--</b></div>
+  <div class="grow"></div>
+  <div class="status" id="remoteStatus"><span class="dot" id="remoteDot"></span><span id="remoteText">Remote control</span></div>
+  <button class="small" id="btnSettings" title="Settings">Settings</button>
+  <button class="small" id="btnAbout" title="About NL Event Timer">About</button>
+</header>
+
+<main>
+<div class="col">
+  <div class="card">
+    <div class="row between"><div class="label">Time remaining</div><div class="badge" id="badge">STOPPED</div></div>
+    <div class="bigtime" id="bigtime">00:00:00</div>
+    <div class="pbar"><div id="pfill"></div></div>
+    <div class="stats">
+      <div>Duration<b id="sDuration">00:00:00</b></div>
+      <div>Elapsed<b id="sElapsed">00:00:00</b></div>
+      <div>Ends at<b id="sEnds">--:--:--</b></div>
+    </div>
+  </div>
+
+  <div class="card overcard" id="overCard" title="How long the speaker has gone past zero">
+    <div class="row" style="gap:0"><div class="label">Over time</div><span class="otag" id="overTag"></span></div>
+    <div class="otime" id="overTime">00:00:00</div>
+  </div>
+
+  <div class="g2">
+    <button class="big primary" id="btnGo">Start · Space</button>
+    <button class="big" id="btnReset">Reset · R</button>
+  </div>
+
+  <div class="sec">
+    <div class="label">Jog</div>
+    <div class="g4">
+      <button class="jog" data-jog="-1">−1 s</button>
+      <button class="jog" data-jog="-5">−5 s</button>
+      <button class="jog" data-jog="+5">+5 s</button>
+      <button class="jog" data-jog="+1">+1 s</button>
+      <button class="jog" data-jog="-60">−1 min</button>
+      <button class="jog" data-jog="-300">−5 min</button>
+      <button class="jog" data-jog="+300">+5 min</button>
+      <button class="jog" data-jog="+60">+1 min</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">Set duration</div>
+    <div class="hms">
+      <label>HH<input id="inH" inputmode="numeric" maxlength="2" value="00"></label><div class="colon">:</div>
+      <label>MM<input id="inM" inputmode="numeric" maxlength="2" value="15"></label><div class="colon">:</div>
+      <label>SS<input id="inS" inputmode="numeric" maxlength="2" value="00"></label>
+      <button id="btnSet" style="height:36px;padding:0 20px;margin-left:auto;border-color:var(--accent);font-weight:600">Set</button>
+    </div>
+    <div class="g5" id="presets"></div>
+  </div>
+</div>
+
+<div class="col">
+  <div class="card">
+    <div class="row between" style="flex-wrap:wrap;gap:8px">
+      <div class="label">Output preview</div>
+      <label class="row" style="font-size:12px;color:var(--mute);gap:8px">Display <select id="selDisplay"></select></label>
+    </div>
+    <div class="preview" id="preview"><iframe id="pframe" title="Output preview" tabindex="-1"></iframe></div>
+    <div class="outinfo" id="outInfo"></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <button class="seg" data-mode="TIMER">Timer</button>
+      <button class="seg" data-mode="CLOCK">Clock</button>
+      <button class="seg" data-mode="BLACK">Black</button>
+      <div class="grow"></div>
+      <label class="check"><input type="checkbox" id="chkProgress">Progress bar</label>
+      <label class="check"><input type="checkbox" id="chkClock">Time of day</label>
+    </div>
+    <label class="slider">Time size <input type="range" id="rngSize" min="30" max="100" step="1"><span class="mono" id="sizeVal">90%</span></label>
+  </div>
+
+  <div class="card" style="flex:1 0 auto">
+    <div class="row between"><div class="label">Message</div><div class="msgstate" id="msgState">No message on screen</div></div>
+    <textarea id="msgText" placeholder="Type a message and press Enter" maxlength="200"></textarea>
+    <div class="g2">
+      <button class="big danger" style="height:clamp(34px,calc(var(--vh,8.2px)*4.6),42px);font-size:15px" id="btnSend">Send · Enter</button>
+      <button class="big" style="height:clamp(34px,calc(var(--vh,8.2px)*4.6),42px);font-size:15px" id="btnClear">Clear now · Esc</button>
+    </div>
+    <div class="label">Quick messages</div>
+    <div class="g4" id="quick"></div>
+  </div>
+</div>
+</main>
+
+<div class="modal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <div class="sheet about">
+    <div class="abody">
+      <img src="data:image/png;base64,__ICON__" alt="">
+      <div class="aname" id="aboutTitle">NL Event Timer</div>
+      <div class="ver">Version __VERSION__</div>
+      <p>Developed by Neville Lobo using Claude,<br>with inputs from Michael Danny Raj.</p>
+    </div>
+    <div class="sfoot" style="justify-content:center"><button class="small primary" id="btnAboutClose">OK</button></div>
+  </div>
+</div>
+
+<div class="notice" id="notice" role="status"><span id="noticeText"></span><button id="noticeClose">OK</button></div>
+
+<footer>
+  <span><kbd>Space</kbd> start/pause</span><span><kbd>R</kbd> reset</span><span><kbd>1–9</kbd> presets</span>
+  <span><kbd>← →</kbd> ±5 s</span><span><kbd>↑ ↓</kbd> ±1 min</span><span><kbd>F1–F8</kbd> quick messages</span><span><kbd>Esc</kbd> clear message</span>
+  <div class="grow"></div><span id="webUrl"></span>
+</footer>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sheet">
+    <h2 id="setTitle">Settings</h2>
+    <div class="sbody">
+      <div class="sec">
+        <div class="label">Colours</div>
+        <div class="swatches">
+          <label class="sw">Normal<input type="color" id="cNormal"></label>
+          <label class="sw">Warning<input type="color" id="cWarning"></label>
+          <label class="sw">Zero &amp; messages<input type="color" id="cZero"></label>
+          <label class="sw">Background<input type="color" id="cBg"></label>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="label">Output background picture</div>
+        <div class="bgrow">
+          <div class="bgthumb" id="bgThumb">No picture</div>
+          <div class="bgside">
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <button class="small" id="btnBgChoose">Choose JPG or PNG…</button>
+              <button class="small" id="btnBgRemove">Remove</button>
+              <input type="file" id="bgFile" accept=".jpg,.jpeg,.png,image/jpeg,image/png" style="display:none">
+            </div>
+            <label class="field">Fit<select id="fBgFit" style="width:200px"><option value="cover">Fill the screen (may crop)</option><option value="contain">Show the whole picture</option></select></label>
+            <label class="slider">Darken <input type="range" id="fBgDim" min="0" max="90" step="5"><span class="mono" id="bgDimVal">40%</span></label>
+            <div class="note" id="bgNote">The picture is used straight away; Fit and Darken apply when you click Save.</div>
+          </div>
+        </div>
+      </div>
+      <div class="sgrid">
+        <div class="sec">
+          <div class="label">Timer</div>
+          <label class="field">Warning colour at (hh:mm:ss)<input type="text" id="fThreshold"></label>
+          <label class="check"><input type="checkbox" id="fHideHours">Show MM:SS when under an hour</label>
+          <label class="check"><input type="checkbox" id="fNegative">After zero, count into negative (−00:01:23)</label>
+        </div>
+        <div class="sec">
+          <div class="label">Messages</div>
+          <label class="field">Auto-clear after (seconds, 0 = never)<input type="number" min="0" max="3600" id="fAutoClear"></label>
+          <label class="check"><input type="checkbox" id="fTakeover">Fill the whole screen when the timer is at zero</label>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="label">Presets 1–9 (hh:mm:ss)</div>
+        <div class="plist" id="fPresets"></div>
+      </div>
+      <div class="sec">
+        <div class="label">Quick messages F1–F8</div>
+        <div class="qlist" id="fQuick"></div>
+      </div>
+      <div class="sec">
+        <div class="label">Remote control (Bitfocus Companion)</div>
+        <div class="sgrid" style="gap:12px">
+          <label class="field">TCP port<input type="number" min="1" max="65535" id="fTcp"></label>
+          <label class="field">Web view / HTTP port<input type="number" min="1" max="65535" id="fHttp"></label>
+        </div>
+        <div class="note" id="netNote"></div>
+      </div>
+      <div class="note" id="pathNote"></div>
+    </div>
+    <div class="sfoot">
+      <span class="note err" id="setErr"></span>
+      <div class="grow"></div>
+      <button class="small" id="btnDefaults">Restore defaults</button>
+      <button class="small" id="btnCancel">Cancel</button>
+      <button class="small primary" id="btnSave">Save</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var S = null;          // last state
+var INFO = {};         // ports, addresses, errors
+var DEFAULTS = __DEFAULTS__;
+var inApp = !!(window.chrome && window.chrome.webview);
+
+__SEGJS__
+
+// ---------- transport ----------
+function post(o){ try { if (inApp) window.chrome.webview.postMessage(JSON.stringify(o)); } catch(e) {} }
+function send(cmd){
+  if (inApp) post({t:'cmd', c:cmd});
+  else fetch('/api/cmd?c=' + encodeURIComponent(cmd)).then(function(){ });
+}
+// The app asks every second whether this page is alive; a page that stops
+// answering is reloaded automatically.
+window.nlPing = function(){ post({t:'hb'}); };
+window.addEventListener('error', function(e){ post({t:'err', m:(e.message||'error')+' @'+(e.lineno||0)}); });
+window.nlUpdate = function(s){ try { apply(typeof s === 'string' ? JSON.parse(s) : s); } catch(e) { post({t:'err', m:String(e && e.stack || e)}); } };
+window.nlInfo = function(i){ INFO = typeof i === 'string' ? JSON.parse(i) : i; renderInfo(); };
+if (!inApp) {
+  (function poll(){ fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json();}).then(apply).catch(function(){}).then(function(){ setTimeout(poll,150); }); })();
+  fetch('/api/info').then(function(r){return r.json();}).then(window.nlInfo).catch(function(){});
+}
+
+// ---------- helpers ----------
+function hms(sec){ sec = Math.max(0, sec|0); var h=(sec/3600)|0, m=((sec/60)|0)%60, s=sec%60;
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m+':'+(s<10?'0':'')+s; }
+function short(sec){ var h=(sec/3600)|0, m=((sec/60)|0)%60, s=sec%60;
+  return h ? h+':'+(m<10?'0':'')+m+':'+(s<10?'0':'')+s : m+':'+(s<10?'0':'')+s; }
+function parseHMS(v){
+  v = String(v||'').trim(); if (!v) return null;
+  var p = v.split(':'); if (p.length > 3) return null;
+  var t = 0; for (var i=0;i<p.length;i++){ var n = p[i]===''?0:Number(p[i]); if (!isFinite(n)||n<0||Math.floor(n)!==n) return null; t = t*60+n; }
+  return Math.min(t, 99*3600+59*60+59);
+}
+function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+function typing(){ var a=document.activeElement; return a && (a.tagName==='INPUT' && a.type!=='checkbox' && a.type!=='range' || a.tagName==='TEXTAREA' || a.tagName==='SELECT'); }
+
+// ---------- fit to window ----------
+// The interface is laid out for the window. If the window is too small for
+// everything (a 1080p screen with 125-150% Windows scaling, a small laptop,
+// a half-screen window) the whole interface is scaled down just enough to
+// fit, so nothing is ever cut off or needs scrolling.
+var fitEl = $('fit'), mainEl = document.querySelector('main'), FIT = 1;
+var MIN_W = 960;        // design width: the scale never makes the layout narrower than this
+var MAX_SCALE = 1.6;    // never larger than this
+var MIN_SCALE = 0.55;   // never smaller than this
+function overflows(){
+  if (mainEl.scrollHeight > mainEl.clientHeight + 1) return true;
+  var cols = mainEl.children;
+  for (var i = 0; i < cols.length; i++) if (cols[i].scrollHeight > cols[i].clientHeight + 1) return true;
+  return false;
+}
+function setScale(z){
+  var w = window.innerWidth, h = window.innerHeight;
+  fitEl.style.width = (w / z) + 'px';
+  fitEl.style.height = (h / z) + 'px';
+  fitEl.style.transform = z === 1 ? 'none' : 'scale(' + z + ')';
+  document.documentElement.style.setProperty('--vh', (h / z / 100) + 'px');
+}
+function fitToWindow(){
+  var w = window.innerWidth, h = window.innerHeight;
+  if (!w || !h) return;
+  // Largest scale at which everything fits: bigger on large screens,
+  // smaller on small ones. Width limits it too, so buttons never get
+  // cramped side by side.
+  var hi = Math.min(MAX_SCALE, w / MIN_W), lo = MIN_SCALE;
+  setScale(hi);
+  if (overflows()) {
+    for (var k = 0; k < 14; k++) {          // binary search, about 0.005 precision
+      var mid = (lo + hi) / 2;
+      setScale(mid);
+      if (overflows()) hi = mid; else lo = mid;
+    }
+    hi = lo;
+  }
+  FIT = Math.max(MIN_SCALE, Math.min(hi, MAX_SCALE));
+  setScale(FIT);
+  if (typeof layoutPreview === 'function') layoutPreview();
+}
+var fitTimer = null;
+// Content can change size later (new preset or message labels, a longer
+// display name): re-check now and then and re-fit if anything spills over.
+setInterval(function(){ if (overflows()) fitToWindow(); }, 1500);
+window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fitToWindow, 30); });
+
+// ---------- preview ----------
+var DISPLAY_HTML = (function(b){ try { return decodeURIComponent(escape(atob(b))); } catch(e){ return ''; } })('__DISPLAY_B64__');
+var pframe = $('pframe'), preview = $('preview');
+pframe.srcdoc = DISPLAY_HTML;
+var vw = 1920, vh = 1080;
+function layoutPreview(){
+  var w = preview.clientWidth, h = preview.clientHeight;
+  var sc = Math.min(w/vw, h/vh);
+  pframe.style.width = vw+'px'; pframe.style.height = vh+'px';
+  pframe.style.transform = 'translate('+((w-vw*sc)/2)+'px,'+((h-vh*sc)/2)+'px) scale('+sc+')';
+}
+window.addEventListener('resize', layoutPreview); layoutPreview();
+fitToWindow();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitToWindow);
+
+// ---------- static UI ----------
+var presetBtns = [], quickBtns = [];
+for (var i=1;i<=9;i++) (function(n){
+  var b = el('button','preset'); b.innerHTML = '<span class="k">'+n+'</span><span class="t"></span>';
+  b.title = 'Load preset '+n+' (key '+n+')';
+  b.onclick = function(){ send('PRESET '+n); };
+  presetBtns.push(b); $('presets').appendChild(b);
+})(i);
+var editBtn = el('button','preset edit','Edit…'); editBtn.onclick = function(){ openSettings('fPresets'); }; $('presets').appendChild(editBtn);
+for (var j=1;j<=8;j++) (function(n){
+  var b = el('button','quick'); b.innerHTML = '<span class="k">F'+n+'</span><span class="t"></span>';
+  b.onclick = function(){ send('QUICKMSG '+n); };
+  quickBtns.push(b); $('quick').appendChild(b);
+})(j);
+
+$('btnGo').onclick = function(){ send('TOGGLE'); };
+$('btnReset').onclick = function(){ send('RESET'); };
+Array.prototype.forEach.call(document.querySelectorAll('[data-jog]'), function(b){ b.onclick = function(){ send('JOG '+b.getAttribute('data-jog')); }; });
+Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function(b){ b.onclick = function(){ send('MODE '+b.getAttribute('data-mode')); }; });
+$('chkProgress').onchange = function(){ send('PROGRESS '+(this.checked?'ON':'OFF')); };
+$('chkClock').onchange = function(){ send('CLOCKDISPLAY '+(this.checked?'ON':'OFF')); };
+var sizeTimer = null;
+$('rngSize').oninput = function(){ $('sizeVal').textContent = this.value+'%'; var v=this.value; clearTimeout(sizeTimer); sizeTimer=setTimeout(function(){ send('SIZE '+v); }, 30); };
+$('rngSize').onchange = function(){ this.blur(); };
+$('chkProgress').addEventListener('change', function(){ this.blur(); });
+$('chkClock').addEventListener('change', function(){ this.blur(); });
+$('selDisplay').onchange = function(){ send('DISPLAY '+(this.value||'AUTO')); this.blur(); };
+
+function setFromInputs(){
+  var h = parseInt($('inH').value||'0',10)||0, m = parseInt($('inM').value||'0',10)||0, s = parseInt($('inS').value||'0',10)||0;
+  if (m > 59 || s > 59) { // allow e.g. 90 minutes typed into MM
+    var t = h*3600+m*60+s; h=(t/3600)|0; m=((t/60)|0)%60; s=t%60;
+  }
+  send('SET '+hms(h*3600+m*60+s));
+  document.activeElement && document.activeElement.blur();
+}
+$('btnSet').onclick = setFromInputs;
+['inH','inM','inS'].forEach(function(id){
+  var inp = $(id);
+  inp.addEventListener('focus', function(){ inp.select(); });
+  inp.addEventListener('input', function(){ inp.value = inp.value.replace(/\D/g,'').slice(0,2); if (inp.value.length===2 && id!=='inS') { $(id==='inH'?'inM':'inS').focus(); } });
+  inp.addEventListener('keydown', function(e){ if (e.key==='Enter'){ e.preventDefault(); setFromInputs(); } });
+});
+function fillHMS(sec){ $('inH').value = ('0'+((sec/3600)|0)).slice(-2); $('inM').value=('0'+(((sec/60)|0)%60)).slice(-2); $('inS').value=('0'+(sec%60)).slice(-2); }
+
+$('btnSend').onclick = function(){ var t=$('msgText').value.trim(); if (t) send('MSG '+t.replace(/\s+/g,' ')); };
+$('btnClear').onclick = function(){ send('CLEAR'); };
+$('msgText').addEventListener('keydown', function(e){ if (e.key==='Enter'){ e.preventDefault(); $('btnSend').onclick(); } });
+
+// ---------- keyboard shortcuts ----------
+document.addEventListener('keydown', function(e){
+  var k = e.key;
+  // Block browser shortcuts (reload, find, print, zoom…)
+  if ((e.ctrlKey && /^[rfpsuj+=\-0]$/i.test(k)) || k==='F5' || k==='F7' || k==='F12' || (e.altKey && (k==='ArrowLeft'||k==='ArrowRight'))) e.preventDefault();
+  if ($('aboutModal').classList.contains('open')) {
+    if (k==='Escape' || k==='Enter'){ e.preventDefault(); $('aboutModal').classList.remove('open'); }
+    return;
+  }
+  if ($('modal').classList.contains('open')) {
+    if (k==='Escape'){ e.preventDefault(); closeSettings(); }
+    return;
+  }
+  if (/^F[1-8]$/.test(k)) { e.preventDefault(); send('QUICKMSG '+k.slice(1)); return; }
+  if (k==='Escape') { e.preventDefault(); send('CLEAR'); if (typing()) document.activeElement.blur(); return; }
+  if (typing() || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (k===' ' || k==='Spacebar') { e.preventDefault(); send('TOGGLE'); }
+  else if (k==='r' || k==='R') { e.preventDefault(); send('RESET'); }
+  else if (/^[1-9]$/.test(k)) { e.preventDefault(); send('PRESET '+k); }
+  else if (k==='ArrowRight') { e.preventDefault(); send('JOG +5'); }
+  else if (k==='ArrowLeft') { e.preventDefault(); send('JOG -5'); }
+  else if (k==='ArrowUp') { e.preventDefault(); send('JOG +60'); }
+  else if (k==='ArrowDown') { e.preventDefault(); send('JOG -60'); }
+});
+// keep Space from "clicking" whichever button has focus
+document.addEventListener('keyup', function(e){ if ((e.key===' ') && !typing()) e.preventDefault(); });
+document.addEventListener('mouseup', function(e){ if (e.target.closest && e.target.closest('button')) e.target.closest('button').blur(); });
+document.addEventListener('contextmenu', function(e){ if (!typing()) e.preventDefault(); });
+document.addEventListener('wheel', function(e){ if (e.ctrlKey) e.preventDefault(); }, {passive:false});
+
+// ---------- render ----------
+var lastDuration = -1, lastDisplaysKey = '', firstApply = true;
+function apply(s){
+  if (firstApply) { firstApply = false; setTimeout(fitToWindow, 0); }
+  S = s;
+  var st = s.settings;
+  var color = s.phase==='zero' ? st.colorZero : s.phase==='warning' ? st.colorWarning : st.colorNormal;
+  $('badge').textContent = s.state; $('badge').className = 'badge '+s.state;
+  var bt = $('bigtime');
+  segText(bt, s.remaining); bt.style.color = color;
+  bt.style.visibility = (s.phase==='zero' && !s.negative && Math.floor(Date.now()/500)%2===1) ? 'hidden' : 'visible';
+  var oc = $('overCard'), over = (s.overrunSec|0) > 0;
+  segText($('overTime'), s.overrun || '00:00:00');
+  oc.classList.toggle('on', over);
+  oc.style.setProperty('--overc', st.colorZero);
+  $('overTag').textContent = s.overHeld ? 'PAUSED' : '';
+  var pf = $('pfill'); pf.style.width = (s.phase==='zero'?100:s.progress*100)+'%'; pf.style.background = color;
+  $('sDuration').textContent = s.duration; $('sElapsed').textContent = s.elapsed; $('sEnds').textContent = s.endsAt || '--:--:--';
+  $('btnGo').textContent = s.state==='RUNNING' ? 'Pause · Space' : s.state==='PAUSED' ? 'Resume · Space'
+    : s.state==='FINISHED' ? (s.overHeld ? 'Resume over time · Space' : 'Pause over time · Space') : 'Start · Space';
+  $('btnGo').disabled = false;
+  if (s.durationSec !== lastDuration) { lastDuration = s.durationSec; if (!typing()) fillHMS(s.durationSec); }
+
+  presetBtns.forEach(function(b,i){ b.querySelector('.t').textContent = short(st.presets[i]); b.classList.toggle('on', s.preset===i+1); });
+  quickBtns.forEach(function(b,i){ var m = st.quickMessages[i]||''; b.querySelector('.t').textContent = m || '(empty)'; b.title = m; b.disabled = !m; });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function(b){ b.classList.toggle('on', b.getAttribute('data-mode')===s.mode); });
+  if (document.activeElement !== $('chkProgress')) $('chkProgress').checked = st.showProgress;
+  if (document.activeElement !== $('chkClock')) $('chkClock').checked = st.showClock;
+  if (document.activeElement !== $('rngSize')) { $('rngSize').value = st.timeSize; $('sizeVal').textContent = st.timeSize+'%'; }
+
+  // displays
+  var key = JSON.stringify([s.displays, st.displayDevice]);
+  if (key !== lastDisplaysKey && document.activeElement !== $('selDisplay')) {
+    lastDisplaysKey = key;
+    var sel = $('selDisplay'); sel.innerHTML = '';
+    var auto = el('option', null, 'Automatic'); auto.value=''; sel.appendChild(auto);
+    (s.displays||[]).forEach(function(d){ var o = el('option', null, d.label); o.value = d.id; sel.appendChild(o); });
+    sel.value = st.displayDevice || '';
+    if (sel.value !== (st.displayDevice||'')) { var o2 = el('option', null, 'Saved display (not connected)'); o2.value = st.displayDevice; sel.appendChild(o2); sel.value = st.displayDevice; }
+  }
+  var act = (s.displays||[]).filter(function(d){ return d.id===s.activeDisplay; })[0];
+  $('outInfo').textContent = act ? 'Output full screen on ' + act.label
+    : 'No extended display found · output is shown in a window. Connect a second screen and set Windows to "Extend these displays".';
+  if (act) { vw = act.w; vh = act.h; } else { vw = 1920; vh = 1080; }
+  layoutPreview();
+
+  // message
+  var ms = $('msgState');
+  if (s.messageActive) { ms.textContent = 'ON SCREEN' + (s.messageLeft ? ' · clears in ' + s.messageLeft + ' s' : ''); ms.className='msgstate on'; }
+  else { ms.textContent = 'No message on screen'; ms.className='msgstate'; }
+
+  // remote status
+  var n = s.clientsTcp|0;
+  if (!INFO.tcpError) { $('remoteDot').className = 'dot' + (n ? ' ok' : ''); $('remoteText').textContent = n ? (n===1?'Companion connected':'Remote: '+n+' connected') + ' · TCP ' + st.tcpPort : 'Waiting for Companion · TCP ' + (INFO.tcpPort||st.tcpPort); }
+
+  $('hclock').textContent = s.clock;
+  if (!inApp && bgTokSeen !== st.bgImage) {   // browser control page: load the picture from the server
+    bgTokSeen = st.bgImage;
+    window.nlBg(st.bgImage ? '/api/background?v=' + encodeURIComponent(st.bgImage) : '');
+  }
+  try { if (pframe.contentWindow && pframe.contentWindow.nlUpdate) pframe.contentWindow.nlUpdate(s); } catch(e) {}
+}
+setInterval(function(){ if (S && S.phase==='zero' && !S.negative) { $('bigtime').style.visibility = Math.floor(Date.now()/500)%2===1 ? 'hidden':'visible'; } }, 50);
+
+function renderInfo(){
+  var ip = (INFO.addresses||[])[0] || 'localhost';
+  $('webUrl').textContent = INFO.httpError ? 'Web view off: ' + INFO.httpError : 'Web view: http://' + ip + ':' + INFO.httpPort;
+  if (INFO.tcpError) { $('remoteDot').className='dot err'; $('remoteText').textContent = 'TCP port ' + INFO.tcpPort + ' unavailable'; }
+  $('netNote').textContent = 'Companion: add the NL Event Timer connection with this computer\'s IP (' + ((INFO.addresses||[]).join(', ')||'localhost') + ') and TCP port ' + INFO.tcpPort + '. Port changes apply after restarting NL Event Timer.' + (INFO.tcpError ? ' TCP error: ' + INFO.tcpError : '');
+  $('pathNote').textContent = INFO.settingsPath ? 'Settings file: ' + INFO.settingsPath : '';
+  if (INFO.notice && !noticeShown) {
+    noticeShown = true;
+    $('noticeText').textContent = INFO.notice;
+    $('notice').classList.add('open');
+    post({t:'noticeSeen'});
+    setTimeout(function(){ $('notice').classList.remove('open'); }, 20000);
+  }
+}
+var noticeShown = false;
+$('noticeClose').onclick = function(){ $('notice').classList.remove('open'); };
+
+// ---------- settings ----------
+var fPresets = [], fQuick = [];
+for (var p=1;p<=9;p++){ var l=el('label'); l.appendChild(document.createTextNode(p)); var inp=el('input'); inp.type='text'; l.appendChild(inp); fPresets.push(inp); $('fPresets').appendChild(l); }
+for (var q=1;q<=8;q++){ var l2=el('label'); l2.appendChild(document.createTextNode('F'+q)); var inp2=el('input'); inp2.type='text'; inp2.maxLength=200; l2.appendChild(inp2); fQuick.push(inp2); $('fQuick').appendChild(l2); }
+function fillSettings(st){
+  $('cNormal').value = st.colorNormal.toLowerCase(); $('cWarning').value = st.colorWarning.toLowerCase();
+  $('cZero').value = st.colorZero.toLowerCase(); $('cBg').value = st.background.toLowerCase();
+  $('fThreshold').value = hms(st.threshold); $('fHideHours').checked = st.hideHours; $('fNegative').checked = !!st.countNegative;
+  $('fAutoClear').value = st.autoClear; $('fTakeover').checked = st.takeoverAtZero;
+  fPresets.forEach(function(inp,i){ inp.value = hms(st.presets[i]); });
+  fQuick.forEach(function(inp,i){ inp.value = st.quickMessages[i]||''; });
+  $('fTcp').value = st.tcpPort; $('fHttp').value = st.httpPort;
+  $('fBgFit').value = st.bgFit || 'cover'; $('fBgDim').value = st.bgDim; $('bgDimVal').textContent = st.bgDim + '%';
+  $('setErr').textContent = '';
+  showBgThumb();
+}
+function openSettings(focusId){
+  if (!S) return;
+  fillSettings(S.settings);
+  $('modal').classList.add('open');
+  setTimeout(function(){ var f = focusId ? $(focusId).querySelector('input') : $('cNormal'); if (f) f.focus(); }, 0);
+}
+function closeSettings(){ $('modal').classList.remove('open'); }
+$('btnSettings').onclick = function(){ openSettings(); };
+$('btnCancel').onclick = closeSettings;
+$('modal').addEventListener('mousedown', function(e){ if (e.target === $('modal')) closeSettings(); });
+$('btnDefaults').onclick = function(){ var d = JSON.parse(JSON.stringify(DEFAULTS)); d.tcpPort = S.settings.tcpPort; d.httpPort = S.settings.httpPort; fillSettings(d); };
+$('btnSave').onclick = function(){
+  var st = JSON.parse(JSON.stringify(S.settings)), err = '';
+  st.colorNormal = $('cNormal').value.toUpperCase(); st.colorWarning = $('cWarning').value.toUpperCase();
+  st.colorZero = $('cZero').value.toUpperCase(); st.background = $('cBg').value.toUpperCase();
+  var th = parseHMS($('fThreshold').value); if (th===null) err = 'Warning time must be hh:mm:ss'; else st.threshold = th;
+  st.hideHours = $('fHideHours').checked; st.takeoverAtZero = $('fTakeover').checked; st.countNegative = $('fNegative').checked;
+  st.bgFit = $('fBgFit').value; st.bgDim = Number($('fBgDim').value) || 0;
+  var ac = Number($('fAutoClear').value); if (!isFinite(ac)||ac<0||ac>3600) err = 'Auto-clear must be 0–3600 seconds'; else st.autoClear = Math.round(ac);
+  fPresets.forEach(function(inp,i){ var v = parseHMS(inp.value); if (v===null) err = 'Preset '+(i+1)+' must be hh:mm:ss'; else st.presets[i] = v; });
+  fQuick.forEach(function(inp,i){ st.quickMessages[i] = inp.value.trim(); });
+  var tp = Number($('fTcp').value), hp = Number($('fHttp').value);
+  if (!(tp>=1&&tp<=65535) || !(hp>=1&&hp<=65535) || tp===hp) err = 'Ports must be 1–65535 and different'; else { st.tcpPort = tp; st.httpPort = hp; }
+  if (err) { $('setErr').textContent = err; return; }
+  send('SETTINGS ' + JSON.stringify(st));
+  closeSettings();
+};
+// ---------- background picture ----------
+var bgURL = '', bgTokSeen = null;
+window.nlBg = function(url){
+  bgURL = url || '';
+  try { if (pframe.contentWindow && pframe.contentWindow.nlBg) pframe.contentWindow.nlBg(bgURL); } catch(e) {}
+  showBgThumb();
+};
+// the preview page may (re)load after the picture arrived
+pframe.addEventListener('load', function(){ try { pframe.contentWindow.nlBg && pframe.contentWindow.nlBg(bgURL); } catch(e) {} });
+function showBgThumb(){
+  var t = $('bgThumb');
+  t.style.backgroundImage = bgURL ? 'url("' + bgURL.replace(/"/g, '%22') + '")' : 'none';
+  t.textContent = bgURL ? '' : 'No picture';
+  $('btnBgRemove').disabled = !bgURL;
+}
+function bgNote(text, isErr){ var n = $('bgNote'); n.textContent = text; n.className = 'note' + (isErr ? ' err' : ''); }
+window.nlBgResult = function(r){
+  if (r && r.ok) bgNote('Picture updated.', false);
+  else bgNote('Could not use that picture: ' + ((r && r.error) || 'unknown error'), true);
+};
+function sendBg(dataURL){
+  if (inApp) { post({t:'bg', d:dataURL}); return; }
+  fetch('/api/background', {method:'POST', body:dataURL}).then(function(r){ return r.json(); }).then(window.nlBgResult)
+    .catch(function(e){ window.nlBgResult({ok:false, error:String(e)}); });
+}
+// Pictures larger than 4K are scaled down first: they would look no better
+// on screen and only make the app slower.
+var BG_MAX_W = 3840, BG_MAX_H = 2160;
+function prepareBg(file, done){
+  var reader = new FileReader();
+  reader.onerror = function(){ done(null, 'could not read the file'); };
+  reader.onload = function(){
+    var orig = reader.result, img = new Image();
+    img.onerror = function(){ done(null, 'the file is not a readable JPG or PNG'); };
+    img.onload = function(){
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (w <= BG_MAX_W && h <= BG_MAX_H) { done(orig); return; }
+      var k = Math.min(BG_MAX_W / w, BG_MAX_H / h), cw = Math.round(w * k), ch = Math.round(h * k);
+      var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      var g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, cw, ch);
+      var png = /png$/i.test(file.type) || /\.png$/i.test(file.name);
+      done(cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.92));
+    };
+    img.src = orig;
+  };
+  reader.readAsDataURL(file);
+}
+$('btnBgChoose').onclick = function(){ $('bgFile').value = ''; $('bgFile').click(); };
+$('bgFile').onchange = function(){
+  var f = this.files && this.files[0];
+  if (!f) return;
+  if (!/\.(jpe?g|png)$/i.test(f.name) && !/^image\/(jpeg|png)$/.test(f.type)) { bgNote('Please choose a JPG or PNG file.', true); return; }
+  if (f.size > 60 * 1024 * 1024) { bgNote('That file is too large (over 60 MB).', true); return; }
+  bgNote('Loading picture…', false);
+  prepareBg(f, function(dataURL, err){
+    if (!dataURL) { bgNote('Could not use that picture: ' + err, true); return; }
+    sendBg(dataURL);
+  });
+};
+$('btnBgRemove').onclick = function(){ sendBg(''); };
+$('fBgDim').oninput = function(){ $('bgDimVal').textContent = this.value + '%'; };
+
+// ---------- about ----------
+$('btnAbout').onclick = function(){ $('aboutModal').classList.add('open'); setTimeout(function(){ $('btnAboutClose').focus(); }, 0); };
+$('btnAboutClose').onclick = function(){ $('aboutModal').classList.remove('open'); };
+$('aboutModal').addEventListener('mousedown', function(e){ if (e.target === $('aboutModal')) $('aboutModal').classList.remove('open'); });
+
+// ---------- clock time zone ----------
+// The clock and "Ends at" follow the time zone Windows itself shows. The page
+// reports it now and every minute (it changes with daylight saving or when
+// the computer's time zone is changed).
+function sendTZ(){ post({t:'tz', o: -new Date().getTimezoneOffset()}); }
+sendTZ(); setInterval(sendTZ, 60000);
+
+post({t:'ready'});
+})();
+</script>
+</body>
+</html>

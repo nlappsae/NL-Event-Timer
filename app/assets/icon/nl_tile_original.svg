@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1024" height="1024">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#2F6BFF"/>
+<stop offset="1" stop-color="#021B4F"/>
+</linearGradient>
+<mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="210" height="200">
+<rect width="210" height="200" fill="#FFFFFF"/>
+<path d="M130 20 H162 V148 H190 V180 H130 Z" fill="#000000" stroke="#000000" stroke-width="10" stroke-linejoin="miter"/>
+</mask>
+</defs>
+<rect width="200" height="200" rx="46" fill="url(#g)"/>
+<g transform="translate(100 100) scale(0.58) translate(-105 -100)">
+<g mask="url(#k)">
+<polygon points="20,20 56,20 164,180 128,180" fill="#FFFFFF"/>
+<rect x="20" y="20" width="32" height="160" fill="#FFFFFF"/>
+</g>
+<path d="M130 20 H162 V148 H190 V180 H130 Z" fill="#A9C8FF"/>
+</g>
+</svg>

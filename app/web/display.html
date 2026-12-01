@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NL Event Timer</title>
+<style>
+:root{--bg:#000;--c:#25D366;--zero:#FF2D2D}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);cursor:none;user-select:none;-webkit-user-select:none}
+#bgimg{position:fixed;inset:0;z-index:0;background:center/cover no-repeat;display:none}
+#bgdim{position:fixed;inset:0;z-index:0;background:#000;opacity:0;display:none}
+#root{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column}
+#bar{height:3vh;min-height:6px;flex:none;background:rgba(255,255,255,.08);position:relative}
+#bar.hidden{visibility:hidden}
+#fill{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--c)}
+#main{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+#time{color:var(--c);line-height:1;font-size:100px}
+#tod{position:absolute;top:2vh;right:2vw;font-size:4.5vh;color:rgba(255,255,255,.75);white-space:nowrap;display:none}
+#msg{height:43vh;flex:none;display:flex;align-items:center;justify-content:center;padding:1.5vh 2.5vw;overflow:hidden;text-align:center}
+.mtext{font-family:"Arial Black","Segoe UI Black","Helvetica Neue",Arial,sans-serif;font-weight:900;color:var(--zero);line-height:1.05;overflow-wrap:normal;word-break:keep-all;white-space:normal}
+#take{position:fixed;inset:0;z-index:2;display:none;align-items:center;justify-content:center;padding:4vh 4vw;text-align:center;overflow:hidden}
+.blinkoff .blink{opacity:.15}
+#conn{position:fixed;left:8px;bottom:6px;font:12px/1 system-ui,sans-serif;color:#777;display:none}
+</style>
+</head>
+<body>
+<div id="bgimg"></div><div id="bgdim"></div>
+<div id="root">
+  <div id="bar"><div id="fill"></div></div>
+  <div id="main"><div id="time">00:00:00</div><div id="tod">00:00:00</div></div>
+  <div id="msg"><div id="mtext" class="mtext"></div></div>
+</div>
+<div id="take"><div id="ttext" class="mtext"></div></div>
+<div id="conn">Waiting for NL Event Timer…</div>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var root=$('root'), bar=$('bar'), fill=$('fill'), main=$('main'), time=$('time'), tod=$('tod'),
+      msg=$('msg'), mtext=$('mtext'), take=$('take'), ttext=$('ttext'),
+      bgimg=$('bgimg'), bgdim=$('bgdim');
+  // Background picture. In the app it is pushed in once as a data URL; in a
+  // browser (web view) it is loaded from the timer's web server.
+  var bgURL = '', bgTok = null;
+  window.nlBg = function(url){
+    bgURL = url || '';
+    bgimg.style.backgroundImage = bgURL ? 'url("' + bgURL.replace(/"/g, '%22') + '")' : 'none';
+    if (last.settings) applyBg(last);
+  };
+  function applyBg(s){
+    var st = s.settings, show = !!bgURL && !!st.bgImage && s.mode !== 'BLACK';
+    bgimg.style.display = show ? 'block' : 'none';
+    bgimg.style.backgroundSize = st.bgFit === 'contain' ? 'contain' : 'cover';
+    bgdim.style.display = show ? 'block' : 'none';
+    bgdim.style.opacity = show ? Math.max(0, Math.min(90, st.bgDim | 0)) / 100 : 0;
+  }
+  var last = {};
+
+__SEGJS__
+
+  // Largest font size at which el fits inside box (binary search).
+  function fitText(el, box, maxW, maxH){
+    if (!el.textContent) return;
+    var lo = 6, hi = 2000;
+    while (hi - lo > 1) {
+      var mid = (lo + hi) >> 1;
+      el.style.fontSize = mid + 'px';
+      if (el.scrollWidth <= maxW && el.scrollHeight <= maxH) lo = mid; else hi = mid;
+    }
+    el.style.fontSize = lo + 'px';
+  }
+  function innerSize(box){
+    var cs = getComputedStyle(box);
+    return {
+      w: box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+      h: box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+    };
+  }
+  // The time is sized from a template of all-8s so the size never jumps
+  // as digits change.
+  function fitTime(text, pct){
+    var wEm = segWidthEm(text.replace(/[0-9]/g, '8')) || 1;
+    var aw = main.clientWidth * 0.96, ah = main.clientHeight * 0.92;
+    var size = Math.min(aw / wEm, ah) * (pct / 100);
+    time.style.fontSize = Math.max(8, Math.floor(size)) + 'px';
+  }
+
+  var fitKey = '';
+  function refit(force){
+    var s = last; if (!s.settings) return;
+    var showTime = s.mode === 'CLOCK' ? s.clock : s.remaining;
+    var key = [window.innerWidth, window.innerHeight, (showTime||'').length, s.settings.timeSize, s.mode,
+               s.messageActive, s.takeover, s.message, s.settings.showClock].join('|');
+    if (!force && key === fitKey) return;
+    fitKey = key;
+    if (s.mode !== 'BLACK') fitTime(showTime || '00:00:00', s.settings.timeSize);
+    if (s.messageActive && !s.takeover) { var a = innerSize(msg); fitText(mtext, msg, a.w, a.h); }
+    if (s.messageActive && s.takeover) { var b = innerSize(take); fitText(ttext, take, b.w, b.h); }
+  }
+
+  function apply(s){
+    last = s;
+    var st = s.settings;
+    document.documentElement.style.setProperty('--bg', st.background);
+    document.documentElement.style.setProperty('--zero', st.colorZero);
+    var color = s.phase === 'zero' ? st.colorZero : s.phase === 'warning' ? st.colorWarning : st.colorNormal;
+    var zero = s.phase === 'zero';
+    var blinkZero = zero && !s.negative; // a negative count stays solid so it can be read
+    var timerMode = s.mode === 'TIMER', clockMode = s.mode === 'CLOCK', black = s.mode === 'BLACK';
+
+    // progress bar (timer mode only)
+    bar.classList.toggle('hidden', !(timerMode && st.showProgress));
+    fill.style.width = (zero ? 100 : Math.max(0, Math.min(1, s.progress)) * 100) + '%';
+    fill.style.background = color;
+    fill.classList.toggle('blink', blinkZero && timerMode);
+
+    // main time
+    main.style.visibility = black ? 'hidden' : 'visible';
+    if (clockMode) { segText(time, s.clock); time.style.color = '#F2F2F2'; time.classList.remove('blink'); }
+    else { segText(time, s.remaining); time.style.color = color; time.classList.toggle('blink', blinkZero); }
+    tod.style.display = (timerMode && st.showClock) ? 'block' : 'none';
+    segText(tod, s.clock);
+
+    // background picture
+    if (!inApp && bgTok !== st.bgImage) {
+      bgTok = st.bgImage;
+      window.nlBg(st.bgImage ? '/api/background?v=' + encodeURIComponent(st.bgImage) : '');
+    }
+    applyBg(s);
+
+    // messages
+    var showMsg = s.messageActive && !s.takeover;
+    if (mtext.textContent !== (showMsg ? s.message : '')) mtext.textContent = showMsg ? s.message : '';
+    mtext.classList.toggle('blink', showMsg);
+    var showTake = s.messageActive && s.takeover;
+    take.style.display = showTake ? 'flex' : 'none';
+    // Hide the whole timer layer (time, bar, time of day) under a full-screen
+    // message. Opacity is used because no element inside can override it.
+    root.style.opacity = showTake ? '0' : '1';
+    if (ttext.textContent !== (showTake ? s.message : '')) ttext.textContent = showTake ? s.message : '';
+    ttext.classList.toggle('blink', showTake);
+    msg.style.display = black ? 'none' : 'flex';
+
+    refit(false);
+  }
+
+  function post(o){ try { if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(JSON.stringify(o)); } catch(e) {} }
+  // The app asks every second whether this page is alive; a page that
+  // stops answering is reloaded automatically.
+  window.nlPing = function(){ post({t:'hb'}); };
+  window.addEventListener('error', function(e){ post({t:'err', m:(e.message||'error')+' @'+(e.lineno||0)}); });
+  window.nlUpdate = function(s){ try { apply(typeof s === 'string' ? JSON.parse(s) : s); } catch(e) { post({t:'err', m:String(e && e.stack || e)}); } };
+  window.addEventListener('resize', function(){ refit(true); });
+  // Esc on the output screen brings the control window back to the front.
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') post({t:'focusControl'});
+    if (e.key === 'F5' || (e.ctrlKey && /^[rfp+=\-0]$/i.test(e.key))) e.preventDefault();
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ refit(true); });
+
+  // One shared clock drives every blinking element so the timer, the bar
+  // and the message always flash together (0.5 s on, 0.5 s dim).
+  setInterval(function(){
+    document.body.classList.toggle('blinkoff', Math.floor(Date.now() / 500) % 2 === 1);
+  }, 50);
+
+  // In the app, state is pushed in. In a browser (web view on port 8181),
+  // poll the HTTP API.
+  var inApp = !!(window.chrome && window.chrome.webview) || window.parent !== window;
+  if (!inApp) {
+    var conn = $('conn'), fails = 0;
+    (function poll(){
+      fetch('/api/state', {cache:'no-store'}).then(function(r){ return r.json(); })
+        .then(function(s){ fails = 0; conn.style.display = 'none'; apply(s); })
+        .catch(function(){ if (++fails > 5) conn.style.display = 'block'; })
+        .then(function(){ setTimeout(poll, 200); });
+    })();
+  }
+  if (window.parent === window) post({t:'ready'});
+})();
+</script>
+</body>
+</html>

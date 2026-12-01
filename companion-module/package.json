@@ -1,0 +1,25 @@
+{
+	"name": "nltimer",
+	"version": "0.5.2",
+	"description": "Bitfocus Companion module for NL Event Timer (event countdown timer for Windows)",
+	"main": "main.js",
+	"type": "module",
+	"scripts": {
+		"package": "companion-module-build"
+	},
+	"license": "MIT",
+	"dependencies": {
+		"@companion-module/base": "~1.10.0"
+	},
+	"devDependencies": {
+		"@companion-module/tools": "^2.1.0"
+	},
+	"engines": {
+		"node": ">=18"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/nlappsae/nl-event-timer.git",
+		"directory": "companion-module"
+	}
+}

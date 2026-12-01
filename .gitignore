@@ -1,0 +1,24 @@
+# Build output
+app/dist/
+*.syso
+*.exe
+!docs/download/**
+
+# Node
+node_modules/
+companion-module/pkg/
+companion-module/*.tgz
+package-lock.json
+
+# Runtime files the app writes next to the exe
+NL Event Timer settings*.json
+NL Event Timer state.json
+NL Event Timer log*.txt
+NL Event Timer crash.txt
+NL Event Timer background.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
