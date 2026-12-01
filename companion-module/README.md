@@ -1,13 +1,13 @@
 # NL Event Timer – Bitfocus Companion module (v0.5.2)
 
 Actions, feedbacks, variables and more than 70 ready-made, colour-coded button presets for
-[NL Event Timer](https://github.com/nlappsae/nl-event-timer). See `companion/HELP.md` for setup,
+[NL Event Timer](https://github.com/nlappsae/NL-Event-Timer). See `companion/HELP.md` for setup,
 the preset list and the full command list.
 
 ## Install the ready-made package
 
 Download the package for your Companion version from the
-[downloads](https://nlappsae.github.io/nl-event-timer/#download) (also inside the app's zip, in the
+[downloads](https://nlappsae.github.io/NL-Event-Timer/#download) (also inside the app's zip, in the
 `Companion module` folder):
 
 | Companion | Package |

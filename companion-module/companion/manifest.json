@@ -5,8 +5,8 @@
 	"description": "Control NL Event Timer, the event countdown timer for Windows: start, pause, presets, jog, messages, display modes, with live time and colour feedback.",
 	"version": "0.5.2",
 	"license": "MIT",
-	"repository": "git+https://github.com/nlappsae/nl-event-timer.git",
-	"bugs": "https://github.com/nlappsae/nl-event-timer/issues",
+	"repository": "git+https://github.com/nlappsae/NL-Event-Timer.git",
+	"bugs": "https://github.com/nlappsae/NL-Event-Timer/issues",
 	"maintainers": [
 		{
 			"name": "Neville Lobo"

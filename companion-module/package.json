@@ -19,7 +19,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/nlappsae/nl-event-timer.git",
+		"url": "git+https://github.com/nlappsae/NL-Event-Timer.git",
 		"directory": "companion-module"
 	}
 }

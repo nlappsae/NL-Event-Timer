@@ -4,7 +4,7 @@ Bug reports, ideas and pull requests are welcome.
 
 ## Reporting a bug
 
-Open an [issue](https://github.com/nlappsae/nl-event-timer/issues) with:
+Open an [issue](https://github.com/nlappsae/NL-Event-Timer/issues) with:
 
 - your Windows version and the NL Event Timer version (About box),
 - what you did, what you expected and what happened,

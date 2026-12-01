@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://nlappsae.github.io/nl-event-timer/">Website</a> ·
-  <a href="https://nlappsae.github.io/nl-event-timer/download/NL-Event-Timer-v0.5.2-win64.zip">Download v0.5.2 (Windows x64)</a> ·
+  <a href="https://nlappsae.github.io/NL-Event-Timer/">Website</a> ·
+  <a href="https://nlappsae.github.io/NL-Event-Timer/download/NL-Event-Timer-v0.5.2-win64.zip">Download v0.5.2 (Windows x64)</a> ·
   <a href="DISCLAIMER.md">Disclaimer</a> ·
   <a href="LICENSE">MIT licence</a>
 </p>
@@ -49,7 +49,7 @@
 
 ## Download and run
 
-1. Download **[NL-Event-Timer-v0.5.2-win64.zip](https://nlappsae.github.io/nl-event-timer/download/NL-Event-Timer-v0.5.2-win64.zip)** and unzip it anywhere (a USB stick is fine).
+1. Download **[NL-Event-Timer-v0.5.2-win64.zip](https://nlappsae.github.io/NL-Event-Timer/download/NL-Event-Timer-v0.5.2-win64.zip)** and unzip it anywhere (a USB stick is fine).
 2. Double-click **NL Event Timer.exe**. There is no installer.
 3. The exe is not code-signed, so Windows may show "Windows protected your PC". Click **More info** → **Run anyway**.
 4. Allow it through Windows Firewall on private networks if you want to use Companion or the web pages.
@@ -82,7 +82,7 @@ the control window back to the front. Without an extended display, the output op
 ## Bitfocus Companion
 
 Import the package for your Companion version from the
-[downloads](https://nlappsae.github.io/nl-event-timer/#download) (also in the zip):
+[downloads](https://nlappsae.github.io/NL-Event-Timer/#download) (also in the zip):
 `nltimer-0.5.2-companion4.tgz` for Companion 4.x, `nltimer-0.5.2-companion3.tgz` for 3.4 – 3.5.
 In Companion: **Modules → Import module package**, then add an **NL Event Timer** connection with the
 timer computer's IP address and port 6100.
