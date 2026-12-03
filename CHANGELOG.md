@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6
+- Position and size: move the time and the message left/right and up/down on the output and
+  zoom each one, from a new panel with a live preview. The time zooms up to 200%.
+- Time format: HH:MM:SS, MM:SS when under an hour, or always MM:SS (90:00).
+- Transparent background for the output page, for browser inputs in vMix, OBS and similar.
+- New commands: `TIMEPOS`, `MSGPOS`, `NUDGE`, `MSGSIZE`, `LAYOUT RESET`, `FORMAT`, `TRANSPARENT`.
+- Companion module 0.6: Position buttons, time format and transparent buttons, new variables and
+  feedback.
+
 ## 0.5.2
 - New Companion module: no blank buttons, the most-used buttons first, colour-coded, and feedback
   for over time, negative count, the running preset and the message on screen.

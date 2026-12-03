@@ -160,10 +160,35 @@ export function getPresets() {
 	})
 	p.size_down = button(O, 'Time smaller', 'SIZE −\\n$(label:time_size)%', [act('size', { how: 'down', v: 5 })], { bgcolor: BLUE })
 	p.size_up = button(O, 'Time bigger', 'SIZE +\\n$(label:time_size)%', [act('size', { how: 'up', v: 5 })], { bgcolor: BLUE })
-	p.size_max = button(O, 'Time size 100%', 'SIZE\\nMAX', [act('size', { how: 'set', v: 100 })], { bgcolor: BLUE })
+	p.size_max = button(O, 'Time size 100%', 'SIZE\\n100%', [act('size', { how: 'set', v: 100 })], { bgcolor: BLUE })
+	for (const [f, label] of [['HMS', 'HH:MM\\n:SS'], ['AUTO', 'MM:SS\\n< 1 HR'], ['MS', 'MM:SS\\nALWAYS']]) {
+		p[`format_${f}`] = button(O, `Time format ${f}`, label, [act('time_format', { f })], {
+			feedbacks: [fb('format_is', { f }, { bgcolor: BRIGHTBLUE, color: WHITE })],
+		})
+	}
+	p.transparent = button(O, 'Transparent background on/off', 'TRANS-\\nPARENT', [act('transparent', { v: 'TOGGLE' })], {
+		feedbacks: [fb('transparent_on', {}, { bgcolor: BRIGHTBLUE, color: WHITE })],
+	})
+
+	// ---- 6. Position ----
+	const L = '6 · Position'
+	const arrows = { LEFT: '◀', RIGHT: '▶', UP: '▲', DOWN: '▼' }
+	for (const [what, word, xv, yv] of [['TIME', 'TIME', 'time_x', 'time_y'], ['MSG', 'MSG', 'msg_x', 'msg_y']]) {
+		for (const dir of ['LEFT', 'UP', 'DOWN', 'RIGHT']) {
+			const v = dir === 'LEFT' || dir === 'RIGHT' ? xv : yv
+			p[`nudge_${what}_${dir}`] = button(L, `Move ${word.toLowerCase()} ${dir.toLowerCase()}`, `${word} ${arrows[dir]}\\n$(label:${v})%`, [act('nudge', { what, dir, step: 1 })], {
+				bgcolor: BLUE,
+			})
+		}
+	}
+	p.msg_smaller = button(L, 'Message smaller', 'MSG −\\n$(label:msg_size)%', [act('msg_size', { how: 'down', v: 10 })], { bgcolor: BLUE })
+	p.msg_bigger = button(L, 'Message bigger', 'MSG +\\n$(label:msg_size)%', [act('msg_size', { how: 'up', v: 10 })], { bgcolor: BLUE })
+	p.layout_reset = button(L, 'Reset position and zoom', 'RESET\\nLAYOUT', [act('layout_reset')], {
+		feedbacks: [fb('layout_moved', {}, { bgcolor: BRIGHTBLUE, color: WHITE })],
+	})
 
 	// ---- 6. Set duration ----
-	const D = '6 · Set duration'
+	const D = '7 · Set duration'
 	for (const [label, t] of [
 		['1 MIN', '00:01:00'],
 		['2 MIN', '00:02:00'],
@@ -183,7 +208,7 @@ export function getPresets() {
 	}
 
 	// ---- 7. Status (display only) ----
-	const S = '7 · Status'
+	const S = '8 · Status'
 	p.status_big = button(S, 'Time left, large', 'LEFT\\n$(label:remaining_short)', [], {
 		size: '24',
 		bgcolor: BLACK,

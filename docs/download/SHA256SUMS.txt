@@ -1,3 +1,3 @@
-b2552eedd384c689cfd24670a13c0dd64af4aa8b05471f065c9aeebb25f354a1  NL-Event-Timer-v0.5.2-win64.zip
-046b8dce80faab6663044b8ffc22632c0f756cf518175987e50997ee55d7cc5d  nltimer-0.5.2-companion3.tgz
-9694f82736de28686ef9d49d2a05a6a3924af86ab7ac121c07590cbafe91fbd3  nltimer-0.5.2-companion4.tgz
+b59c6743f0db066dd1c8050fe88e7fbdd5bfa7c522694d388613c0bae79ddeec  NL-Event-Timer-v0.6-win64.zip
+8bd54d3570f20c619d9f999f5aba5a1ed5c4f6495f9335357078b526cdaf486f  nltimer-0.6-companion3.tgz
+c11214150f5b30fbfe1d7a60a5280c3a46a9dc4878adec9b70151b16afe5590a  nltimer-0.6-companion4.tgz

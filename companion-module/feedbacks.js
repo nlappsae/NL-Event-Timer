@@ -204,6 +204,43 @@ export function getFeedbacks(self) {
 			options: [],
 			callback: () => !!st().showClock,
 		},
+		format_is: {
+			type: 'boolean',
+			name: 'Time format is…',
+			defaultStyle: { bgcolor: combineRgb(59, 123, 255), color: WHITE },
+			options: [
+				{
+					type: 'dropdown',
+					id: 'f',
+					label: 'Format',
+					default: 'HMS',
+					choices: [
+						{ id: 'HMS', label: 'HH:MM:SS' },
+						{ id: 'AUTO', label: 'MM:SS under an hour' },
+						{ id: 'MS', label: 'Always MM:SS' },
+					],
+				},
+			],
+			callback: (fb) => (st().format || 'HMS') === fb.options.f,
+		},
+		transparent_on: {
+			type: 'boolean',
+			name: 'Transparent background is on',
+			defaultStyle: { bgcolor: combineRgb(59, 123, 255), color: WHITE },
+			options: [],
+			callback: () => !!st().transparent,
+		},
+		layout_moved: {
+			type: 'boolean',
+			name: 'Time or message is moved or zoomed',
+			description: 'True when the layout is not the normal one (LAYOUT RESET would change something).',
+			defaultStyle: { bgcolor: combineRgb(59, 123, 255), color: WHITE },
+			options: [],
+			callback: () => {
+				const s = st()
+				return !!(s.timeX || s.timeY || s.msgX || s.msgY || (s.msgSize && s.msgSize !== 100) || (s.timeSize && s.timeSize !== 90))
+			},
+		},
 		under_seconds: {
 			type: 'boolean',
 			name: 'Time remaining is at or below…',

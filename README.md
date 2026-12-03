@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://nlappsae.github.io/NL-Event-Timer/">Website</a> ·
-  <a href="https://nlappsae.github.io/NL-Event-Timer/download/NL-Event-Timer-v0.5.2-win64.zip">Download v0.5.2 (Windows x64)</a> ·
+  <a href="https://nlappsae.github.io/NL-Event-Timer/download/NL-Event-Timer-v0.6-win64.zip">Download v0.6 (Windows x64)</a> ·
   <a href="DISCLAIMER.md">Disclaimer</a> ·
   <a href="LICENSE">MIT licence</a>
 </p>
@@ -32,7 +32,10 @@
 - **Messages to the speaker** in the bottom 43% of the screen, blinking red and auto-fitted. They clear after 10 s (adjustable) or at once. At zero, a message fills the whole screen.
 - **Eight quick messages** on F1–F8: TIME UP, PLEASE WRAP UP, PLEASE SPEAK LOUDER, NO Q&A, PLEASE TAKE MORE Qs, PLEASE END THE SESSION, PLEASE ANNOUNCE THE BREAK, PLEASE ANNOUNCE THE NEXT SESSION. All editable.
 - **Nine presets** and a **two-row jog**: ±1 s, ±5 s, ±1 min, ±5 min.
+- **Position and zoom**: move the time and the message anywhere on the output and zoom each one, with a live preview.
+- **Time format**: HH:MM:SS, MM:SS when under an hour, or always MM:SS (90:00).
 - **Output modes**: timer, time of day, or black. Optional time of day under the timer.
+- **Transparent background** for the web view, to use it as a browser input in vMix, OBS and similar.
 - **Background picture** (JPG/PNG) for the stage display, with fill/fit and darkening.
 - **Picks the display for you**: with one extended display it is chosen automatically; with more, choose from a dropdown.
 - **Keyboard shortcuts** for everything important.
@@ -49,7 +52,7 @@
 
 ## Download and run
 
-1. Download **[NL-Event-Timer-v0.5.2-win64.zip](https://nlappsae.github.io/NL-Event-Timer/download/NL-Event-Timer-v0.5.2-win64.zip)** and unzip it anywhere (a USB stick is fine).
+1. Download **[NL-Event-Timer-v0.6-win64.zip](https://nlappsae.github.io/NL-Event-Timer/download/NL-Event-Timer-v0.6-win64.zip)** and unzip it anywhere (a USB stick is fine).
 2. Double-click **NL Event Timer.exe**. There is no installer.
 3. The exe is not code-signed, so Windows may show "Windows protected your PC". Click **More info** → **Run anyway**.
 4. Allow it through Windows Firewall on private networks if you want to use Companion or the web pages.
@@ -83,12 +86,14 @@ the control window back to the front. Without an extended display, the output op
 
 Import the package for your Companion version from the
 [downloads](https://nlappsae.github.io/NL-Event-Timer/#download) (also in the zip):
-`nltimer-0.5.2-companion4.tgz` for Companion 4.x, `nltimer-0.5.2-companion3.tgz` for 3.4 – 3.5.
+`nltimer-0.6-companion4.tgz` for Companion 4.x, `nltimer-0.6-companion3.tgz` for 3.4 – 3.5.
 In Companion: **Modules → Import module package**, then add an **NL Event Timer** connection with the
 timer computer's IP address and port 6100.
 
-The presets are grouped as Timer, Presets, Jog, Messages, Output, Set duration and Status, and use
+The presets are grouped as Timer, Presets, Jog, Messages, Output, Position, Set duration and Status, and use
 colour and feedback to show what is running. Source and details: [`companion-module/`](companion-module/).
+
+![Position and size](docs/images/position.png)
 
 ![Settings](docs/images/settings.png)
 
@@ -98,7 +103,7 @@ From any device on the same network (replace `<IP>` with the timer computer's ad
 
 | Address | What it is |
 | --- | --- |
-| `http://<IP>:8181/` | Read-only copy of the stage display, for extra screens, tablets and phones |
+| `http://<IP>:8181/` | Read-only copy of the stage display, for extra screens, tablets and phones, or a browser input in vMix / OBS (turn on Transparent background to key it over video) |
 | `http://<IP>:8181/control` | Browser control page |
 | `http://<IP>:8181/api/toggle` | Start / pause |
 | `http://<IP>:8181/api/preset/3` | Load preset 3 |
@@ -108,7 +113,7 @@ From any device on the same network (replace `<IP>` with the timer computer's ad
 | `http://<IP>:8181/api/state` | Current state as JSON |
 
 TCP port 6100 takes one command per line (`START`, `PAUSE`, `TOGGLE`, `RESET`, `SET 00:15:00`,
-`PRESET 3`, `JOG +60`, `MSG text`, `QUICKMSG 2`, `CLEAR`, `MODE CLOCK`, `NEGATIVE ON` …) and sends a
+`PRESET 3`, `JOG +60`, `MSG text`, `QUICKMSG 2`, `CLEAR`, `MODE CLOCK`, `NEGATIVE ON`, `TIMEPOS 0 -10`, `FORMAT MS`, `TRANSPARENT ON` …) and sends a
 `STATE {json}` line whenever something changes. The full list is in
 [`companion-module/companion/HELP.md`](companion-module/companion/HELP.md).
 

@@ -17,9 +17,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);cursor:none;
 #main{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
 #time{color:var(--c);line-height:1;font-size:100px}
 #tod{position:absolute;top:2vh;right:2vw;font-size:4.5vh;color:rgba(255,255,255,.75);white-space:nowrap;display:none}
-#msg{height:43vh;flex:none;display:flex;align-items:center;justify-content:center;padding:1.5vh 2.5vw;overflow:hidden;text-align:center}
+#msg{height:43vh;flex:none;display:flex;align-items:center;justify-content:center;padding:1.5vh 2.5vw;overflow:visible;text-align:center}
+html.transparent,html.transparent body{background:transparent}
 .mtext{font-family:"Arial Black","Segoe UI Black","Helvetica Neue",Arial,sans-serif;font-weight:900;color:var(--zero);line-height:1.05;overflow-wrap:normal;word-break:keep-all;white-space:normal}
-#take{position:fixed;inset:0;z-index:2;display:none;align-items:center;justify-content:center;padding:4vh 4vw;text-align:center;overflow:hidden}
+#take{position:fixed;inset:0;z-index:2;display:none;align-items:center;justify-content:center;padding:4vh 4vw;text-align:center;overflow:visible}
 .blinkoff .blink{opacity:.15}
 #conn{position:fixed;left:8px;bottom:6px;font:12px/1 system-ui,sans-serif;color:#777;display:none}
 </style>
@@ -48,7 +49,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);cursor:none;
     if (last.settings) applyBg(last);
   };
   function applyBg(s){
-    var st = s.settings, show = !!bgURL && !!st.bgImage && s.mode !== 'BLACK';
+    var st = s.settings, show = !!bgURL && !!st.bgImage && s.mode !== 'BLACK' && !st.transparent;
     bgimg.style.display = show ? 'block' : 'none';
     bgimg.style.backgroundSize = st.bgFit === 'contain' ? 'contain' : 'cover';
     bgdim.style.display = show ? 'block' : 'none';
@@ -60,6 +61,7 @@ __SEGJS__
 
   // Largest font size at which el fits inside box (binary search).
   function fitText(el, box, maxW, maxH){
+    el.style.width = ''; el.style.flex = '';
     if (!el.textContent) return;
     var lo = 6, hi = 2000;
     while (hi - lo > 1) {
@@ -90,18 +92,32 @@ __SEGJS__
     var s = last; if (!s.settings) return;
     var showTime = s.mode === 'CLOCK' ? s.clock : s.remaining;
     var key = [window.innerWidth, window.innerHeight, (showTime||'').length, s.settings.timeSize, s.mode,
-               s.messageActive, s.takeover, s.message, s.settings.showClock].join('|');
+               s.messageActive, s.takeover, s.message, s.settings.showClock, s.settings.msgSize].join('|');
     if (!force && key === fitKey) return;
     fitKey = key;
     if (s.mode !== 'BLACK') fitTime(showTime || '00:00:00', s.settings.timeSize);
-    if (s.messageActive && !s.takeover) { var a = innerSize(msg); fitText(mtext, msg, a.w, a.h); }
-    if (s.messageActive && s.takeover) { var b = innerSize(take); fitText(ttext, take, b.w, b.h); }
+    // The message is fitted to its area, then zoomed by the message size setting.
+    var mz = (s.settings.msgSize || 100) / 100;
+    if (s.messageActive && !s.takeover) { var a = innerSize(msg); fitText(mtext, msg, a.w, a.h); zoomText(mtext, mz, a.w); }
+    if (s.messageActive && s.takeover) { var b = innerSize(take); fitText(ttext, take, b.w, b.h); zoomText(ttext, mz, b.w); }
+  }
+  // zoomText scales a fitted message. When it grows it may also use more of
+  // the screen's width, so long messages wrap less instead of spilling out.
+  function zoomText(el, z, w){
+    if (z === 1 || !el.textContent) return;
+    if (z > 1) { el.style.flex = 'none'; el.style.width = Math.round(Math.min(w * z, window.innerWidth * 0.98)) + 'px'; }
+    el.style.fontSize = Math.max(6, Math.round(parseFloat(el.style.fontSize) * z)) + 'px';
   }
 
   function apply(s){
     last = s;
     var st = s.settings;
     document.documentElement.style.setProperty('--bg', st.background);
+    document.documentElement.classList.toggle('transparent', !!st.transparent);
+    // Position offsets, in % of the screen.
+    time.style.transform = (st.timeX || st.timeY) ? 'translate(' + (st.timeX||0) + 'vw,' + (st.timeY||0) + 'vh)' : '';
+    var mt = (st.msgX || st.msgY) ? 'translate(' + (st.msgX||0) + 'vw,' + (st.msgY||0) + 'vh)' : '';
+    mtext.style.transform = mt; ttext.style.transform = mt;
     document.documentElement.style.setProperty('--zero', st.colorZero);
     var color = s.phase === 'zero' ? st.colorZero : s.phase === 'warning' ? st.colorWarning : st.colorNormal;
     var zero = s.phase === 'zero';

@@ -1,6 +1,6 @@
 {
 	"name": "nltimer",
-	"version": "0.5.2",
+	"version": "0.6.0",
 	"description": "Bitfocus Companion module for NL Event Timer (event countdown timer for Windows)",
 	"main": "main.js",
 	"type": "module",

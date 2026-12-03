@@ -19,13 +19,14 @@ Ready-made buttons, in the order Companion lists them. Colours: green = start, a
 2. **Presets**: load presets 1–9 (bright blue when loaded), and GO 1–9 to load and start (green while running).
 3. **Jog**: −1 s, −5 s, +5 s, +1 s, −1 min, −5 min, +5 min, +1 min.
 4. **Messages**: F1–F8 quick messages (red while on screen), Clear (shows the seconds until it clears), Wrap-up on/off, 5 and 1 minutes left.
-5. **Output**: Timer / Clock / Black, progress bar, time of day, time size.
-6. **Set duration**: 1 to 90 minutes.
-7. **Status**: large time, hours/minutes/seconds, state, elapsed, duration, ends at, time of day, percent left.
+5. **Output**: Timer / Clock / Black, progress bar, time of day, time zoom, time format (HH:MM:SS, MM:SS under an hour, always MM:SS), transparent background.
+6. **Position**: move the time and the message left, right, up and down, message zoom, and reset (lit when anything is moved).
+7. **Set duration**: 1 to 90 minutes.
+8. **Status**: large time, hours/minutes/seconds, state, elapsed, duration, ends at, time of day, percent left.
 
 ### Variables
 
-`remaining`, `remaining_short`, `remaining_hh`, `remaining_mm`, `remaining_ss`, `remaining_seconds`, `elapsed`, `duration`, `ends_at`, `state`, `phase`, `progress`, `mode`, `clock`, `message`, `message_active`, `message_left`, `preset`, `time_size`, `threshold`, `overrun`, `overrun_seconds`, `over`, `negative`, `version`, `preset_1`–`preset_9`, `quick_1`–`quick_8`.
+`remaining`, `remaining_short`, `remaining_hh`, `remaining_mm`, `remaining_ss`, `remaining_seconds`, `elapsed`, `duration`, `ends_at`, `state`, `phase`, `progress`, `mode`, `clock`, `message`, `message_active`, `message_left`, `preset`, `time_size`, `time_x`, `time_y`, `msg_size`, `msg_x`, `msg_y`, `time_format`, `transparent`, `threshold`, `overrun`, `overrun_seconds`, `over`, `negative`, `version`, `preset_1`–`preset_9`, `quick_1`–`quick_8`.
 
 ### Custom command
 
@@ -41,7 +42,13 @@ The **Custom command** action sends any NL Event Timer command, one per line:
 | `MODE TIMER`, `MODE CLOCK`, `MODE BLACK` | Output mode |
 | `PROGRESS ON/OFF/TOGGLE` | Progress bar |
 | `CLOCKDISPLAY ON/OFF/TOGGLE` | Time of day on the output |
-| `SIZE 80`, `SIZE +5` | Output time size |
+| `SIZE 80`, `SIZE +5` | Time zoom, 30–200 % |
+| `MSGSIZE 120`, `MSGSIZE -10` | Message zoom, 20–200 % |
+| `TIMEPOS 0 -10`, `MSGPOS 5 0` | Move the time or message: left/right and up/down in % of the screen (−50 to 50); `TIMEPOS RESET` |
+| `NUDGE TIME UP`, `NUDGE MSG LEFT 2.5` | Move by a step (default 1 %) |
+| `LAYOUT RESET` | Time and message back to their normal place and size |
+| `FORMAT HMS`, `FORMAT AUTO`, `FORMAT MS` | HH:MM:SS, MM:SS when under an hour, always MM:SS |
+| `TRANSPARENT ON/OFF/TOGGLE` | Transparent background for the web view (vMix, OBS browser inputs) |
 | `THRESHOLD 00:02:00` | Warning threshold |
 | `COLOR WARNING #FF9F1C` | Colours: `NORMAL`, `WARNING`, `ZERO`, `BACKGROUND` |
 | `AUTOCLEAR 10` | Message auto-clear time in seconds |

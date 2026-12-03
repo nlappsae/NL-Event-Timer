@@ -13,6 +13,10 @@ import (
 const (
 	MaxSeconds  = 99*3600 + 59*60 + 59
 	MinTimeSize = 30
+	MaxTimeSize = 200
+	MinMsgSize  = 20
+	MaxMsgSize  = 200
+	MaxPos      = 50 // position offsets: ±50 % of the screen
 )
 
 const (
@@ -194,6 +198,25 @@ func formatShort(sec int) string {
 		return FormatHMS(sec)
 	}
 	return fmt.Sprintf("%02d:%02d", sec/60, sec%60)
+}
+
+// formatMS shows the whole time as minutes and seconds: 01:30:00 is 90:00.
+func formatMS(sec int) string {
+	if sec < 0 {
+		sec = 0
+	}
+	return fmt.Sprintf("%02d:%02d", sec/60, sec%60)
+}
+
+// formatTime formats a countdown value the way the settings ask for.
+func formatTime(s *Settings, sec int) string {
+	switch {
+	case s.MinutesOnly:
+		return formatMS(sec)
+	case s.HideHours && sec < 3600:
+		return formatShort(sec)
+	}
+	return FormatHMS(sec)
 }
 
 // ParseDuration accepts "hh:mm:ss", "mm:ss", "ss", "90s", "15m", "1h30m",
@@ -544,18 +567,10 @@ func (e *Engine) Snapshot() Snapshot {
 		ActiveDisplay: e.activeDisp,
 		ClientsTCP:    e.tcpClients,
 	}
-	if e.s.HideHours && rs < 3600 {
-		sn.Remaining = formatShort(rs)
-	} else {
-		sn.Remaining = FormatHMS(rs)
-	}
+	sn.Remaining = formatTime(&e.s, rs)
 	if e.s.CountNegative && e.state == StateFinished && overSec > 0 {
 		sn.Negative = true
-		if e.s.HideHours && overSec < 3600 {
-			sn.Remaining = "-" + formatShort(overSec)
-		} else {
-			sn.Remaining = "-" + FormatHMS(overSec)
-		}
+		sn.Remaining = "-" + formatTime(&e.s, overSec)
 	}
 	if e.total > 0 {
 		// Four decimals is finer than one pixel on a 4K screen and keeps
@@ -605,7 +620,13 @@ func (e *Engine) Snapshot() Snapshot {
 //	MSG <text>            show a message   QUICKMSG <1-8>  CLEAR
 //	MODE TIMER|CLOCK|BLACK
 //	PROGRESS ON|OFF|TOGGLE   CLOCKDISPLAY ON|OFF|TOGGLE
-//	SIZE <30-100> | SIZE +5 | SIZE -5
+//	SIZE <30-200> | SIZE +5 | SIZE -5   (time zoom, %)
+//	MSGSIZE <20-200> | MSGSIZE +5 | MSGSIZE -5
+//	TIMEPOS <x> <y> | MSGPOS <x> <y>   offsets in % of the screen (−50…50), or RESET
+//	NUDGE TIME|MSG LEFT|RIGHT|UP|DOWN [step %]
+//	LAYOUT RESET          time and message back to their normal place and size
+//	FORMAT HMS|AUTO|MS    hh:mm:ss, mm:ss under an hour, always mm:ss
+//	TRANSPARENT ON|OFF|TOGGLE
 //	THRESHOLD <time>      COLOR NORMAL|WARNING|ZERO #RRGGBB
 //	AUTOCLEAR <seconds>   TAKEOVER ON|OFF
 //	DISPLAY AUTO | DISPLAY <n>
@@ -749,25 +770,105 @@ func (e *Engine) Exec(line string) (string, error) {
 			return "", err
 		}
 		e.UpdateSettings(func(s *Settings) { s.HideHours = v })
-	case "SIZE":
+	case "SIZE", "MSGSIZE":
 		n, err := num()
 		if err != nil {
 			return "", err
 		}
 		rel := strings.HasPrefix(arg, "+") || strings.HasPrefix(arg, "-")
 		e.UpdateSettings(func(s *Settings) {
+			p, lo, hi := &s.TimeSize, MinTimeSize, MaxTimeSize
+			if verb == "MSGSIZE" {
+				p, lo, hi = &s.MsgSize, MinMsgSize, MaxMsgSize
+			}
 			v := n
 			if rel {
-				v = s.TimeSize + n
+				v = *p + n
 			}
-			if v < MinTimeSize {
-				v = MinTimeSize
-			}
-			if v > 100 {
-				v = 100
-			}
-			s.TimeSize = v
+			*p = max(lo, min(hi, v))
 		})
+	case "TIMEPOS", "MSGPOS":
+		var x, y float64
+		if !strings.EqualFold(arg, "RESET") {
+			f := strings.Fields(strings.ReplaceAll(arg, ",", " "))
+			if len(f) != 2 {
+				return "", fmt.Errorf("use %s <x> <y> (percent of the screen, -50 to 50) or %s RESET", verb, verb)
+			}
+			var err1, err2 error
+			x, err1 = strconv.ParseFloat(f[0], 64)
+			y, err2 = strconv.ParseFloat(f[1], 64)
+			if err1 != nil || err2 != nil {
+				return "", fmt.Errorf("position must be two numbers")
+			}
+		}
+		e.UpdateSettings(func(s *Settings) {
+			if verb == "TIMEPOS" {
+				s.TimeX, s.TimeY = clampPos(x), clampPos(y)
+			} else {
+				s.MsgX, s.MsgY = clampPos(x), clampPos(y)
+			}
+		})
+	case "NUDGE": // NUDGE TIME|MSG LEFT|RIGHT|UP|DOWN [step]
+		f := strings.Fields(strings.ToUpper(arg))
+		if len(f) < 2 || len(f) > 3 {
+			return "", fmt.Errorf("use NUDGE TIME|MSG LEFT|RIGHT|UP|DOWN [step]")
+		}
+		step := 1.0
+		if len(f) == 3 {
+			v, err := strconv.ParseFloat(f[2], 64)
+			if err != nil || v <= 0 || v > 100 {
+				return "", fmt.Errorf("step must be a number of percent")
+			}
+			step = v
+		}
+		dx, dy := 0.0, 0.0
+		switch f[1] {
+		case "LEFT":
+			dx = -step
+		case "RIGHT":
+			dx = step
+		case "UP":
+			dy = -step
+		case "DOWN":
+			dy = step
+		default:
+			return "", fmt.Errorf("direction must be LEFT, RIGHT, UP or DOWN")
+		}
+		switch f[0] {
+		case "TIME", "TIMER":
+			e.UpdateSettings(func(s *Settings) { s.TimeX, s.TimeY = clampPos(s.TimeX+dx), clampPos(s.TimeY+dy) })
+		case "MSG", "MESSAGE":
+			e.UpdateSettings(func(s *Settings) { s.MsgX, s.MsgY = clampPos(s.MsgX+dx), clampPos(s.MsgY+dy) })
+		default:
+			return "", fmt.Errorf("use NUDGE TIME or NUDGE MSG")
+		}
+	case "LAYOUT":
+		if !strings.EqualFold(arg, "RESET") {
+			return "", fmt.Errorf("use LAYOUT RESET")
+		}
+		d := DefaultSettings()
+		e.UpdateSettings(func(s *Settings) {
+			s.TimeX, s.TimeY, s.MsgX, s.MsgY = 0, 0, 0, 0
+			s.TimeSize, s.MsgSize = d.TimeSize, d.MsgSize
+		})
+	case "FORMAT":
+		hide, mins := false, false
+		switch strings.ToUpper(strings.ReplaceAll(arg, " ", "")) {
+		case "HMS", "HH:MM:SS", "FULL":
+		case "AUTO", "SHORT":
+			hide = true
+		case "MS", "MM:SS", "MINUTES":
+			mins = true
+		default:
+			return "", fmt.Errorf("use FORMAT HMS, AUTO or MS")
+		}
+		e.UpdateSettings(func(s *Settings) { s.HideHours, s.MinutesOnly = hide, mins })
+	case "TRANSPARENT":
+		v, err := onOff(e.Settings().Transparent)
+		if err != nil {
+			return "", err
+		}
+		e.UpdateSettings(func(s *Settings) { s.Transparent = v })
 	case "THRESHOLD":
 		sec, err := ParseDuration(arg)
 		if err != nil {
@@ -834,7 +935,7 @@ func (e *Engine) Exec(line string) (string, error) {
 	case "VERSION":
 		return "VERSION " + AppVersion, nil
 	case "HELP":
-		return "OK commands: START PAUSE TOGGLE RESET SET PRESET PRESETGO JOG MSG QUICKMSG CLEAR MODE PROGRESS CLOCKDISPLAY SIZE THRESHOLD COLOR AUTOCLEAR TAKEOVER DISPLAY STATE VERSION", nil
+		return "OK commands: START PAUSE TOGGLE RESET SET PRESET PRESETGO JOG MSG QUICKMSG CLEAR MODE PROGRESS CLOCKDISPLAY SIZE MSGSIZE TIMEPOS MSGPOS NUDGE LAYOUT FORMAT TRANSPARENT NEGATIVE THRESHOLD COLOR AUTOCLEAR TAKEOVER DISPLAY STATE VERSION", nil
 	default:
 		return "", fmt.Errorf("unknown command %s", verb)
 	}

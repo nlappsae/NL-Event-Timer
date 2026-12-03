@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"log"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -11,7 +12,7 @@ import (
 	"time"
 )
 
-const AppVersion = "0.5.2"
+const AppVersion = "0.6"
 
 // Settings are everything the operator can configure. They are saved as JSON
 // next to the exe (portable), or in %APPDATA%\NL Event Timer when that folder is
@@ -30,10 +31,17 @@ type Settings struct {
 	AutoClear      int       `json:"autoClear"`      // seconds, 0 = keep until cleared
 	TakeoverAtZero bool      `json:"takeoverAtZero"` // message fills the screen when timer is at zero
 	HideHours      bool      `json:"hideHours"`      // show MM:SS when under an hour
+	MinutesOnly    bool      `json:"minutesOnly"`    // always MM:SS; minutes go past 59 (90:00)
+	Transparent    bool      `json:"transparent"`    // output page has no background (browser sources in vMix, OBS…)
 	CountNegative  bool      `json:"countNegative"`  // after zero, show the time over as a negative count
 	ShowProgress   bool      `json:"showProgress"`
 	ShowClock      bool      `json:"showClock"`
-	TimeSize       int       `json:"timeSize"`      // 30–100 % of the largest size that fits
+	TimeSize       int       `json:"timeSize"` // 30–200 % of the largest size that fits
+	TimeX          float64   `json:"timeX"`    // time position: offset in % of the screen width (−50…50)
+	TimeY          float64   `json:"timeY"`    // …and of the screen height
+	MsgSize        int       `json:"msgSize"`  // 20–200 % of the largest message size that fits
+	MsgX           float64   `json:"msgX"`     // message position, as for the time
+	MsgY           float64   `json:"msgY"`
 	TCPPort        int       `json:"tcpPort"`       // Companion / raw TCP
 	HTTPPort       int       `json:"httpPort"`      // web view + HTTP API
 	DisplayDevice  string    `json:"displayDevice"` // "" = automatic
@@ -74,6 +82,7 @@ func DefaultSettings() Settings {
 		TakeoverAtZero: true,
 		ShowProgress:   true,
 		TimeSize:       90,
+		MsgSize:        100,
 		TCPPort:        6100,
 		HTTPPort:       8181,
 		LastDuration:   900,
@@ -119,8 +128,14 @@ func (s *Settings) Sanitize() {
 	if s.AutoClear < 0 || s.AutoClear > 3600 {
 		s.AutoClear = d.AutoClear
 	}
-	if s.TimeSize < MinTimeSize || s.TimeSize > 100 {
+	if s.TimeSize < MinTimeSize || s.TimeSize > MaxTimeSize {
 		s.TimeSize = d.TimeSize
+	}
+	if s.MsgSize < MinMsgSize || s.MsgSize > MaxMsgSize {
+		s.MsgSize = d.MsgSize
+	}
+	for _, p := range []*float64{&s.TimeX, &s.TimeY, &s.MsgX, &s.MsgY} {
+		*p = clampPos(*p)
 	}
 	if s.TCPPort < 1 || s.TCPPort > 65535 {
 		s.TCPPort = d.TCPPort
@@ -131,6 +146,26 @@ func (s *Settings) Sanitize() {
 	if s.LastDuration < 0 || s.LastDuration > MaxSeconds {
 		s.LastDuration = d.LastDuration
 	}
+}
+
+// FormatName is the time format as the FORMAT command spells it.
+func (s Settings) FormatName() string {
+	switch {
+	case s.MinutesOnly:
+		return "MS"
+	case s.HideHours:
+		return "AUTO"
+	}
+	return "HMS"
+}
+
+// clampPos keeps a position offset within ±50 % of the screen, in steps of 0.1.
+func clampPos(v float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0
+	}
+	v = math.Max(-MaxPos, math.Min(MaxPos, v))
+	return math.Round(v*10) / 10
 }
 
 func cleanMessage(m string) string {

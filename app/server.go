@@ -360,6 +360,13 @@ func stateLine(s Snapshot) string {
 		ShowProgress  bool      `json:"showProgress"`
 		ShowClock     bool      `json:"showClock"`
 		TimeSize      int       `json:"timeSize"`
+		MsgSize       int       `json:"msgSize"`
+		TimeX         float64   `json:"timeX"`
+		TimeY         float64   `json:"timeY"`
+		MsgX          float64   `json:"msgX"`
+		MsgY          float64   `json:"msgY"`
+		Format        string    `json:"format"`
+		Transparent   bool      `json:"transparent"`
 		Threshold     int       `json:"threshold"`
 		ColorNormal   string    `json:"colorNormal"`
 		ColorWarning  string    `json:"colorWarning"`
@@ -377,6 +384,9 @@ func stateLine(s Snapshot) string {
 		CountNegative: s.Settings.CountNegative,
 		ShowProgress:  s.Settings.ShowProgress, ShowClock: s.Settings.ShowClock,
 		TimeSize: s.Settings.TimeSize, Threshold: s.Settings.Threshold,
+		MsgSize: s.Settings.MsgSize, TimeX: s.Settings.TimeX, TimeY: s.Settings.TimeY,
+		MsgX: s.Settings.MsgX, MsgY: s.Settings.MsgY, Format: s.Settings.FormatName(),
+		Transparent: s.Settings.Transparent,
 		ColorNormal: s.Settings.ColorNormal, ColorWarning: s.Settings.ColorWarning,
 		ColorZero: s.Settings.ColorZero, Presets: s.Settings.Presets,
 		QuickMessages: s.Settings.QuickMessages,

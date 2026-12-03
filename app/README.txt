@@ -1,5 +1,5 @@
-NL Event Timer v0.5.2 - event countdown timer for Windows 10 and 11
-===================================================================
+NL Event Timer v0.6 - event countdown timer for Windows 10 and 11
+=================================================================
 
 RUNNING IT
 - NL Event Timer.exe is portable: copy it anywhere (USB stick is fine) and double-click. No install.
@@ -21,6 +21,20 @@ RUNNING IT
     NL Event Timer crash.txt              only appears after a serious error
   Send the log (and crash file, if there is one) if something goes wrong.
 - If the exe's folder is read-only, these files go to %APPDATA%\NL Event Timer instead.
+
+NEW IN v0.6
+- Position and size: the Position... button (next to Time size) moves the time and
+  the message left/right and up/down on the output and zooms each one, with a live
+  preview and a sample message. Changes show on the output straight away. Reset
+  puts everything back. The time can now be zoomed up to 200%.
+- Time format (Settings > Timer): HH:MM:SS, MM:SS when under an hour, or always
+  MM:SS (1 h 30 min shows as 90:00).
+- Transparent background (Settings > Output background picture): the output page
+  has no background colour or picture, so the web view (http://<IP>:8181/) can be
+  used as a transparent browser input in vMix, OBS and similar. The app's own
+  output window shows black behind the time while this is on.
+- Companion: new Position buttons, format and transparent buttons (Companion
+  module v0.6).
 
 NEW IN v0.5.2
 - New Companion module (v0.5.2): no blank buttons, most-used buttons first,
@@ -118,6 +132,7 @@ OUTPUT BEHAVIOUR
 - Under the warning threshold (default 1:00) the time turns orange.
 - At zero it holds at 00:00:00 and blinks red.
 - The threshold and all colours can be changed in Settings.
+- Settings > Timer > Time format: HH:MM:SS, MM:SS when under an hour, or always MM:SS.
 - The progress bar at the top follows the same colours.
 - Messages:
   - They blink red in the bottom 43% of the screen and auto-fit to the space.

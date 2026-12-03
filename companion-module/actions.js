@@ -150,7 +150,7 @@ export function getActions(self) {
 			callback: (a) => self.send('TAKEOVER ' + a.options.v),
 		},
 		size: {
-			name: 'Output time size',
+			name: 'Output time zoom',
 			options: [
 				{
 					type: 'dropdown',
@@ -163,13 +163,87 @@ export function getActions(self) {
 						{ id: 'set', label: 'Set to' },
 					],
 				},
-				{ type: 'number', id: 'v', label: 'Percent (step or value)', default: 5, min: 1, max: 100 },
+				{ type: 'number', id: 'v', label: 'Percent (step or value)', default: 5, min: 1, max: 200 },
 			],
 			callback: (a) => {
 				const v = Number(a.options.v) || 5
 				if (a.options.how === 'set') self.send('SIZE ' + v)
 				else self.send('SIZE ' + (a.options.how === 'up' ? '+' : '-') + v)
 			},
+		},
+		position: {
+			name: 'Move the time or message (set position)',
+			options: [
+				{ type: 'dropdown', id: 'what', label: 'Item', default: 'TIMEPOS', choices: [{ id: 'TIMEPOS', label: 'Time' }, { id: 'MSGPOS', label: 'Message' }] },
+				{ type: 'number', id: 'x', label: 'Left/right (% of screen, −50 to 50)', default: 0, min: -50, max: 50, step: 0.5 },
+				{ type: 'number', id: 'y', label: 'Up/down (% of screen, −50 to 50)', default: 0, min: -50, max: 50, step: 0.5 },
+			],
+			callback: (a) => self.send(`${a.options.what} ${Number(a.options.x) || 0} ${Number(a.options.y) || 0}`),
+		},
+		nudge: {
+			name: 'Nudge the time or message',
+			options: [
+				{ type: 'dropdown', id: 'what', label: 'Item', default: 'TIME', choices: [{ id: 'TIME', label: 'Time' }, { id: 'MSG', label: 'Message' }] },
+				{
+					type: 'dropdown',
+					id: 'dir',
+					label: 'Direction',
+					default: 'UP',
+					choices: [
+						{ id: 'LEFT', label: 'Left' },
+						{ id: 'RIGHT', label: 'Right' },
+						{ id: 'UP', label: 'Up' },
+						{ id: 'DOWN', label: 'Down' },
+					],
+				},
+				{ type: 'number', id: 'step', label: 'Step (% of screen)', default: 1, min: 0.1, max: 50, step: 0.1 },
+			],
+			callback: (a) => self.send(`NUDGE ${a.options.what} ${a.options.dir} ${Number(a.options.step) || 1}`),
+		},
+		msg_size: {
+			name: 'Message zoom',
+			options: [
+				{
+					type: 'dropdown',
+					id: 'how',
+					label: 'Change',
+					default: 'up',
+					choices: [
+						{ id: 'up', label: 'Bigger' },
+						{ id: 'down', label: 'Smaller' },
+						{ id: 'set', label: 'Set to' },
+					],
+				},
+				{ type: 'number', id: 'v', label: 'Percent (step or value)', default: 10, min: 1, max: 200 },
+			],
+			callback: (a) => {
+				const v = Number(a.options.v) || 10
+				if (a.options.how === 'set') self.send('MSGSIZE ' + v)
+				else self.send('MSGSIZE ' + (a.options.how === 'up' ? '+' : '-') + v)
+			},
+		},
+		layout_reset: simple('Reset position and zoom (time and message)', 'LAYOUT RESET'),
+		time_format: {
+			name: 'Time format',
+			options: [
+				{
+					type: 'dropdown',
+					id: 'f',
+					label: 'Format',
+					default: 'HMS',
+					choices: [
+						{ id: 'HMS', label: 'HH:MM:SS' },
+						{ id: 'AUTO', label: 'MM:SS when under an hour' },
+						{ id: 'MS', label: 'Always MM:SS (90:00)' },
+					],
+				},
+			],
+			callback: (a) => self.send('FORMAT ' + a.options.f),
+		},
+		transparent: {
+			name: 'Transparent background (web view / browser inputs)',
+			options: [{ type: 'dropdown', id: 'v', label: 'Transparent', default: 'TOGGLE', choices: onOff }],
+			callback: (a) => self.send('TRANSPARENT ' + a.options.v),
 		},
 		threshold: {
 			name: 'Set warning threshold',

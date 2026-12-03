@@ -3,7 +3,7 @@
 # Needs Go 1.24+. All dependencies are vendored in third_party/.
 set -e
 cd "$(dirname "$0")"
-VERSION=0.5.2.0
+VERSION=0.6.0.0
 go test -count=1 .
 go run ./tools/mkres assets/icon "$VERSION" rsrc_windows_amd64.syso
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H windowsgui" -o "dist/NL Event Timer.exe" .
