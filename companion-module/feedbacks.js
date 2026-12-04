@@ -238,7 +238,7 @@ export function getFeedbacks(self) {
 			options: [],
 			callback: () => {
 				const s = st()
-				return !!(s.timeX || s.timeY || s.msgX || s.msgY || (s.msgSize && s.msgSize !== 100) || (s.timeSize && s.timeSize !== 90))
+				return !!(s.timeX || s.timeY || s.msgX || s.msgY || s.clockX || s.clockY || (s.msgSize && s.msgSize !== 100) || (s.timeSize && s.timeSize !== 90) || (s.clockSize && s.clockSize !== 100))
 			},
 		},
 		under_seconds: {

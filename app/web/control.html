@@ -78,10 +78,17 @@ main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)
 .preview{width:min(100%,calc(var(--vh,8.2px)*24*16/9));margin:0 auto;aspect-ratio:16/9;border:1px solid var(--line);border-radius:4px;background:#000;overflow:hidden;position:relative}
 .preview iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
 .preview.transparent{background:#2a2e36 repeating-conic-gradient(#3a3f49 0 25%,#2a2e36 0 50%) 0 0/16px 16px}
-.layout{width:min(900px,96%)}
+.layout{width:min(1080px,96%)}
 .lbody{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px}
 .lpreview{width:100%;max-width:640px;align-self:center}
-.lgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.lgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.lcolor{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--soft)}
+.lcolor input[type=color]{width:74px;height:30px;padding:2px;border:1px solid var(--line);border-radius:6px;background:var(--btn)}
+.copyurl{font:inherit;color:var(--soft);background:none;border:0;padding:0 4px;height:22px;border-radius:4px;cursor:pointer;user-select:text}
+.copyurl:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.copyurl b{font-weight:600;color:var(--accent);margin-left:6px}
+.urls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin-top:10px;font-size:13px}
+.urls code{font:13px Consolas,"Cascadia Mono",monospace;color:var(--text);user-select:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lrow{display:grid;grid-template-columns:52px minmax(0,1fr) 74px;align-items:center;gap:10px;font-size:13px;color:var(--soft)}
 .lrow input[type=range]{width:100%;accent-color:var(--accent)}
 .lrow input[type=number]{height:30px;width:74px;padding:0 6px;font-family:Consolas,"Cascadia Mono",monospace;font-size:13px;text-align:right}
@@ -247,7 +254,7 @@ footer kbd{font:inherit;color:var(--soft)}
     <div class="lbody">
       <div class="preview lpreview" id="lpreview"><iframe id="lframe" title="Layout preview" tabindex="-1"></iframe></div>
       <div class="row" style="justify-content:center;gap:18px;flex-wrap:wrap">
-        <label class="check"><input type="checkbox" id="lSample" checked>Show a sample message in this preview</label>
+        <label class="check"><input type="checkbox" id="lSample" checked>Show a sample message and the time of day in this preview</label>
         <span class="note">Changes show on the output straight away.</span>
       </div>
       <div class="lgrid">
@@ -263,8 +270,15 @@ footer kbd{font:inherit;color:var(--soft)}
           <div class="lrow">Up/down<input type="range" id="lMsgY" min="-50" max="50" step="0.5"><input type="number" id="nMsgY" min="-50" max="50" step="0.5"></div>
           <div class="lrow">Zoom<input type="range" id="lMsgZ" min="20" max="200" step="1"><input type="number" id="nMsgZ" min="20" max="200" step="1"></div>
         </div>
+        <div class="sec">
+          <div class="lhead"><div class="label">Time of day</div><button class="small" id="lResetClk">Reset</button></div>
+          <div class="lrow">Left/right<input type="range" id="lClkX" min="-50" max="50" step="0.5"><input type="number" id="nClkX" min="-50" max="50" step="0.5"></div>
+          <div class="lrow">Up/down<input type="range" id="lClkY" min="-50" max="50" step="0.5"><input type="number" id="nClkY" min="-50" max="50" step="0.5"></div>
+          <div class="lrow">Zoom<input type="range" id="lClkZ" min="20" max="400" step="5"><input type="number" id="nClkZ" min="20" max="400" step="5"></div>
+          <div class="lcolor"><label class="check" style="margin:0"><input type="checkbox" id="lClkShow">Show on the output</label><label class="lcolor">Colour<input type="color" id="lClkColor"></label></div>
+        </div>
       </div>
-      <div class="note">Left/right and up/down move by a percentage of the screen width and height. Zoom 100% is the largest size that fits the normal area; the time is normally at 90%.</div>
+      <div class="note">Left/right and up/down move by a percentage of the screen width and height. For the time and the message, zoom 100% is the largest size that fits the normal area (the time is normally at 90%). The time of day sits in the top-right corner at 100%.</div>
     </div>
     <div class="sfoot">
       <button class="small" id="lResetAll">Reset all</button>
@@ -279,7 +293,7 @@ footer kbd{font:inherit;color:var(--soft)}
 <footer>
   <span><kbd>Space</kbd> start/pause</span><span><kbd>R</kbd> reset</span><span><kbd>1–9</kbd> presets</span>
   <span><kbd>← →</kbd> ±5 s</span><span><kbd>↑ ↓</kbd> ±1 min</span><span><kbd>F1–F8</kbd> quick messages</span><span><kbd>Esc</kbd> clear message</span>
-  <div class="grow"></div><span id="webUrl"></span>
+  <div class="grow"></div><button type="button" class="copyurl" id="webUrl" title="Copy the web view address"></button>
 </footer>
 </div>
 
@@ -294,6 +308,7 @@ footer kbd{font:inherit;color:var(--soft)}
           <label class="sw">Warning<input type="color" id="cWarning"></label>
           <label class="sw">Zero &amp; messages<input type="color" id="cZero"></label>
           <label class="sw">Background<input type="color" id="cBg"></label>
+          <label class="sw">Time of day<input type="color" id="cClock"></label>
         </div>
       </div>
       <div class="sec">
@@ -340,6 +355,7 @@ footer kbd{font:inherit;color:var(--soft)}
           <label class="field">TCP port<input type="number" min="1" max="65535" id="fTcp"></label>
           <label class="field">Web view / HTTP port<input type="number" min="1" max="65535" id="fHttp"></label>
         </div>
+        <div class="urls" id="urls"></div>
         <div class="note" id="netNote"></div>
       </div>
       <div class="note" id="pathNote"></div>
@@ -610,9 +626,46 @@ function apply(s){
 }
 setInterval(function(){ if (S && S.phase==='zero' && !S.negative) { $('bigtime').style.visibility = Math.floor(Date.now()/500)%2===1 ? 'hidden':'visible'; } }, 50);
 
+// copyText copies to the clipboard. In the app, the app itself does it
+// (reliable in WebView2); in a browser, the page's own clipboard is used.
+var copyBtn = null;
+function copyText(text, btn){
+  copyBtn = btn;
+  if (inApp) { post({t:'copy', d:text}); return; }
+  var done = function(ok){ window.nlCopied(ok); };
+  try {
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(legacyCopy(text)); }); return; }
+  } catch(e) {}
+  done(legacyCopy(text));
+}
+function legacyCopy(text){
+  var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select(); var ok = false;
+  try { ok = document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(t); return ok;
+}
+window.nlCopied = function(ok){
+  var b = copyBtn; if (!b) return;
+  var el = b.querySelector('b') || b, old = el.dataset.label || el.textContent;
+  el.dataset.label = old; el.textContent = ok ? 'Copied' : 'Copy failed';
+  clearTimeout(b._t); b._t = setTimeout(function(){ el.textContent = old; }, 1500);
+};
+$('webUrl').onclick = function(){ if (this.dataset.url) copyText(this.dataset.url, this); };
+
 function renderInfo(){
   var ip = (INFO.addresses||[])[0] || 'localhost';
-  $('webUrl').textContent = INFO.httpError ? 'Web view off: ' + INFO.httpError : 'Web view: http://' + ip + ':' + INFO.httpPort;
+  var base = 'http://' + ip + ':' + INFO.httpPort;
+  if (INFO.httpError) { $('webUrl').textContent = 'Web view off: ' + INFO.httpError; $('webUrl').disabled = true; }
+  else { $('webUrl').innerHTML = ''; $('webUrl').appendChild(document.createTextNode('Web view: ' + base + '/')); var b = document.createElement('b'); b.textContent = 'Copy'; $('webUrl').appendChild(b); $('webUrl').disabled = false; }
+  $('webUrl').dataset.url = base + '/';
+  var u = $('urls'); u.innerHTML = '';
+  if (!INFO.httpError) [['Web view', base + '/'], ['Control page', base + '/control']].forEach(function(r){
+    var l = document.createElement('span'); l.textContent = r[0];
+    var c = document.createElement('code'); c.textContent = r[1];
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'small'; btn.textContent = 'Copy';
+    btn.onclick = function(){ copyText(r[1], btn); };
+    u.appendChild(l); u.appendChild(c); u.appendChild(btn);
+  });
   if (INFO.tcpError) { $('remoteDot').className='dot err'; $('remoteText').textContent = 'TCP port ' + INFO.tcpPort + ' unavailable'; }
   $('netNote').textContent = 'Companion: add the NL Event Timer connection with this computer\'s IP (' + ((INFO.addresses||[]).join(', ')||'localhost') + ') and TCP port ' + INFO.tcpPort + '. Port changes apply after restarting NL Event Timer.' + (INFO.tcpError ? ' TCP error: ' + INFO.tcpError : '');
   $('pathNote').textContent = INFO.settingsPath ? 'Settings file: ' + INFO.settingsPath : '';
@@ -632,6 +685,7 @@ var fPresets = [], fQuick = [];
 for (var p=1;p<=9;p++){ var l=el('label'); l.appendChild(document.createTextNode(p)); var inp=el('input'); inp.type='text'; l.appendChild(inp); fPresets.push(inp); $('fPresets').appendChild(l); }
 for (var q=1;q<=8;q++){ var l2=el('label'); l2.appendChild(document.createTextNode('F'+q)); var inp2=el('input'); inp2.type='text'; inp2.maxLength=200; l2.appendChild(inp2); fQuick.push(inp2); $('fQuick').appendChild(l2); }
 function fillSettings(st){
+  $('cClock').value = (st.clockColor || '#BFBFBF').toLowerCase();
   $('cNormal').value = st.colorNormal.toLowerCase(); $('cWarning').value = st.colorWarning.toLowerCase();
   $('cZero').value = st.colorZero.toLowerCase(); $('cBg').value = st.background.toLowerCase();
   $('fThreshold').value = hms(st.threshold); $('fFormat').value = st.minutesOnly ? 'MS' : st.hideHours ? 'AUTO' : 'HMS'; $('fTransparent').checked = !!st.transparent; $('fNegative').checked = !!st.countNegative;
@@ -656,6 +710,7 @@ $('modal').addEventListener('mousedown', function(e){ if (e.target === $('modal'
 $('btnDefaults').onclick = function(){ var d = JSON.parse(JSON.stringify(DEFAULTS)); d.tcpPort = S.settings.tcpPort; d.httpPort = S.settings.httpPort; fillSettings(d); };
 $('btnSave').onclick = function(){
   var st = JSON.parse(JSON.stringify(S.settings)), err = '';
+  st.clockColor = $('cClock').value.toUpperCase();
   st.colorNormal = $('cNormal').value.toUpperCase(); st.colorWarning = $('cWarning').value.toUpperCase();
   st.colorZero = $('cZero').value.toUpperCase(); st.background = $('cBg').value.toUpperCase();
   var th = parseHMS($('fThreshold').value); if (th===null) err = 'Warning time must be hh:mm:ss'; else st.threshold = th;
@@ -747,7 +802,8 @@ lframe.addEventListener('load', function(){
 });
 var L = { // slider id, number id, setting, which command
   TimeX:{set:'timeX'}, TimeY:{set:'timeY'}, TimeZ:{set:'timeSize'},
-  MsgX:{set:'msgX'}, MsgY:{set:'msgY'}, MsgZ:{set:'msgSize'}
+  MsgX:{set:'msgX'}, MsgY:{set:'msgY'}, MsgZ:{set:'msgSize'},
+  ClkX:{set:'clockX'}, ClkY:{set:'clockY'}, ClkZ:{set:'clockSize'}
 };
 var lPending = {}, lTimer = null, lHeld = 0;
 function lval(k){ var v = Number($('n'+k).value); return isFinite(v) ? v : 0; }
@@ -757,12 +813,15 @@ function lsend(){
   if (lPending.tz) send('SIZE ' + Math.round(lval('TimeZ')));
   if (lPending.msg) send('MSGPOS ' + lval('MsgX') + ' ' + lval('MsgY'));
   if (lPending.mz) send('MSGSIZE ' + Math.round(lval('MsgZ')));
+  if (lPending.clk) send('CLOCKPOS ' + lval('ClkX') + ' ' + lval('ClkY'));
+  if (lPending.cz) send('CLOCKSIZE ' + Math.round(lval('ClkZ')));
+  if (lPending.color) send('CLOCKCOLOR ' + $('lClkColor').value.toUpperCase());
   lPending = {};
 }
 function lchanged(k, v){
   v = lclamp(k, v);
   $('l'+k).value = v; $('n'+k).value = v;
-  lPending[k==='TimeZ' ? 'tz' : k==='MsgZ' ? 'mz' : k.indexOf('Time')===0 ? 'time' : 'msg'] = true;
+  lPending[{TimeZ:'tz', MsgZ:'mz', ClkZ:'cz', TimeX:'time', TimeY:'time', MsgX:'msg', MsgY:'msg', ClkX:'clk', ClkY:'clk'}[k]] = true;
   lHeld = Date.now();
   clearTimeout(lTimer); lTimer = setTimeout(lsend, 30);
 }
@@ -777,9 +836,11 @@ function lfill(st){
   Object.keys(L).forEach(function(k){
     var a = document.activeElement;
     if (a === $('n'+k)) return;
-    var v = st[L[k].set]; if (v == null) v = k==='MsgZ' ? 100 : 0;
+    var v = st[L[k].set]; if (v == null) v = (k==='MsgZ' || k==='ClkZ') ? 100 : 0;
     $('l'+k).value = v; $('n'+k).value = v;
   });
+  if (document.activeElement !== $('lClkColor')) $('lClkColor').value = (st.clockColor || '#BFBFBF').toLowerCase();
+  $('lClkShow').checked = !!st.showClock;
 }
 function layoutApply(s){
   lfill(s.settings);
@@ -790,6 +851,10 @@ function layoutApply(s){
     p.messageActive = true;
     p.message = s.settings.quickMessages[1] || 'PLEASE WRAP UP';
     p.takeover = p.mode === 'BLACK' || (s.settings.takeoverAtZero && s.phase === 'zero' && p.mode === 'TIMER');
+  }
+  if ($('lSample').checked && !s.settings.showClock) {
+    if (p === s) p = JSON.parse(JSON.stringify(s));
+    p.settings.showClock = true;
   }
   try { if (lframe.contentWindow && lframe.contentWindow.nlUpdate) lframe.contentWindow.nlUpdate(p); } catch(e) {}
 }
@@ -813,7 +878,13 @@ $('layoutModal').addEventListener('mousedown', function(e){ if (e.target === $('
 $('lSample').onchange = function(){ if (S) layoutApply(S); };
 $('lResetTime').onclick = function(){ lchanged('TimeX', 0); lchanged('TimeY', 0); lchanged('TimeZ', DEFAULTS.timeSize); };
 $('lResetMsg').onclick = function(){ lchanged('MsgX', 0); lchanged('MsgY', 0); lchanged('MsgZ', DEFAULTS.msgSize || 100); };
-$('lResetAll').onclick = function(){ $('lResetTime').onclick(); $('lResetMsg').onclick(); };
+$('lResetClk').onclick = function(){
+  lchanged('ClkX', 0); lchanged('ClkY', 0); lchanged('ClkZ', DEFAULTS.clockSize || 100);
+  $('lClkColor').value = (DEFAULTS.clockColor || '#BFBFBF').toLowerCase(); lPending.color = true;
+};
+$('lResetAll').onclick = function(){ $('lResetTime').onclick(); $('lResetMsg').onclick(); $('lResetClk').onclick(); };
+$('lClkColor').addEventListener('input', function(){ lPending.color = true; lHeld = Date.now(); clearTimeout(lTimer); lTimer = setTimeout(lsend, 60); });
+$('lClkShow').onchange = function(){ send('CLOCKDISPLAY ' + (this.checked ? 'ON' : 'OFF')); };
 window.addEventListener('resize', function(){ if ($('layoutModal').classList.contains('open')) layoutPreviewSize(); });
 
 // ---------- about ----------

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1
+- Time of day on the output: colour, size and position (Position panel, Settings → Colours,
+  `CLOCKPOS`, `CLOCKSIZE`, `CLOCKCOLOR`, `NUDGE CLOCK`).
+- Click the web view address in the control window to copy it; Settings lists the web view and
+  control page addresses with Copy buttons.
+- Companion module 0.6.1: time-of-day buttons on the Position page.
+
 ## 0.6
 - Position and size: move the time and the message left/right and up/down on the output and
   zoom each one, from a new panel with a live preview. The time zooms up to 200%.

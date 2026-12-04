@@ -173,7 +173,7 @@ export function getPresets() {
 	// ---- 6. Position ----
 	const L = '6 · Position'
 	const arrows = { LEFT: '◀', RIGHT: '▶', UP: '▲', DOWN: '▼' }
-	for (const [what, word, xv, yv] of [['TIME', 'TIME', 'time_x', 'time_y'], ['MSG', 'MSG', 'msg_x', 'msg_y']]) {
+	for (const [what, word, xv, yv] of [['TIME', 'TIME', 'time_x', 'time_y'], ['MSG', 'MSG', 'msg_x', 'msg_y'], ['CLOCK', 'CLOCK', 'clock_x', 'clock_y']]) {
 		for (const dir of ['LEFT', 'UP', 'DOWN', 'RIGHT']) {
 			const v = dir === 'LEFT' || dir === 'RIGHT' ? xv : yv
 			p[`nudge_${what}_${dir}`] = button(L, `Move ${word.toLowerCase()} ${dir.toLowerCase()}`, `${word} ${arrows[dir]}\\n$(label:${v})%`, [act('nudge', { what, dir, step: 1 })], {
@@ -183,6 +183,8 @@ export function getPresets() {
 	}
 	p.msg_smaller = button(L, 'Message smaller', 'MSG −\\n$(label:msg_size)%', [act('msg_size', { how: 'down', v: 10 })], { bgcolor: BLUE })
 	p.msg_bigger = button(L, 'Message bigger', 'MSG +\\n$(label:msg_size)%', [act('msg_size', { how: 'up', v: 10 })], { bgcolor: BLUE })
+	p.clock_smaller = button(L, 'Time of day smaller', 'CLOCK −\\n$(label:clock_size)%', [act('clock_size', { how: 'down', v: 20 })], { bgcolor: BLUE })
+	p.clock_bigger = button(L, 'Time of day bigger', 'CLOCK +\\n$(label:clock_size)%', [act('clock_size', { how: 'up', v: 20 })], { bgcolor: BLUE })
 	p.layout_reset = button(L, 'Reset position and zoom', 'RESET\\nLAYOUT', [act('layout_reset')], {
 		feedbacks: [fb('layout_moved', {}, { bgcolor: BRIGHTBLUE, color: WHITE })],
 	})

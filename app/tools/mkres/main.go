@@ -38,7 +38,7 @@ func main() {
 	must(rs.SetIcon(winres.ID(1), icon))
 
 	rs.SetManifest(winres.AppManifest{
-		Identity:            winres.AssemblyIdentity{Name: "NL.Timer", Version: [4]uint16{0, 6, 0, 0}},
+		Identity:            winres.AssemblyIdentity{Name: "NL.Timer", Version: [4]uint16{0, 6, 1, 0}},
 		Description:         "NL Event Timer",
 		DPIAwareness:        winres.DPIPerMonitorV2,
 		UseCommonControlsV6: true,

@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -364,4 +365,55 @@ func workArea() (rect, bool) {
 	}
 	ok, _, _ := pSystemParametersInfoW.Call(spiGetWorkArea, 0, uintptr(unsafe.Pointer(&r)), 0)
 	return r, ok != 0 && r.Right > r.Left && r.Bottom > r.Top
+}
+
+var (
+	pOpenClipboard    = user32.NewProc("OpenClipboard")
+	pCloseClipboard   = user32.NewProc("CloseClipboard")
+	pEmptyClipboard   = user32.NewProc("EmptyClipboard")
+	pSetClipboardData = user32.NewProc("SetClipboardData")
+	pGlobalAlloc      = kernel32.NewProc("GlobalAlloc")
+	pGlobalFree       = kernel32.NewProc("GlobalFree")
+	pGlobalLock       = kernel32.NewProc("GlobalLock")
+	pGlobalUnlock     = kernel32.NewProc("GlobalUnlock")
+)
+
+// setClipboardText puts text on the Windows clipboard. Another program can
+// hold the clipboard for a moment, so opening it is retried briefly.
+func setClipboardText(owner uintptr, text string) error {
+	u, err := windows.UTF16FromString(text)
+	if err != nil {
+		return err
+	}
+	opened := false
+	for i := 0; i < 10; i++ {
+		if r, _, _ := pOpenClipboard.Call(owner); r != 0 {
+			opened = true
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if !opened {
+		return fmt.Errorf("the clipboard is in use by another program")
+	}
+	defer pCloseClipboard.Call()
+	pEmptyClipboard.Call()
+	const gmemMoveable, cfUnicodeText = 0x0002, 13
+	size := uintptr(len(u) * 2)
+	h, _, _ := pGlobalAlloc.Call(gmemMoveable, size)
+	if h == 0 {
+		return fmt.Errorf("out of memory")
+	}
+	p, _, _ := pGlobalLock.Call(h)
+	if p == 0 {
+		pGlobalFree.Call(h)
+		return fmt.Errorf("could not lock clipboard memory")
+	}
+	copy(unsafe.Slice((*uint16)(unsafe.Pointer(p)), len(u)), u)
+	pGlobalUnlock.Call(h)
+	if r, _, _ := pSetClipboardData.Call(cfUnicodeText, h); r == 0 {
+		pGlobalFree.Call(h) // still ours when SetClipboardData fails
+		return fmt.Errorf("could not set the clipboard")
+	}
+	return nil
 }

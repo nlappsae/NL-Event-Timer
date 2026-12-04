@@ -172,18 +172,18 @@ export function getActions(self) {
 			},
 		},
 		position: {
-			name: 'Move the time or message (set position)',
+			name: 'Move the time, message or time of day (set position)',
 			options: [
-				{ type: 'dropdown', id: 'what', label: 'Item', default: 'TIMEPOS', choices: [{ id: 'TIMEPOS', label: 'Time' }, { id: 'MSGPOS', label: 'Message' }] },
+				{ type: 'dropdown', id: 'what', label: 'Item', default: 'TIMEPOS', choices: [{ id: 'TIMEPOS', label: 'Time' }, { id: 'MSGPOS', label: 'Message' }, { id: 'CLOCKPOS', label: 'Time of day' }] },
 				{ type: 'number', id: 'x', label: 'Left/right (% of screen, −50 to 50)', default: 0, min: -50, max: 50, step: 0.5 },
 				{ type: 'number', id: 'y', label: 'Up/down (% of screen, −50 to 50)', default: 0, min: -50, max: 50, step: 0.5 },
 			],
 			callback: (a) => self.send(`${a.options.what} ${Number(a.options.x) || 0} ${Number(a.options.y) || 0}`),
 		},
 		nudge: {
-			name: 'Nudge the time or message',
+			name: 'Nudge the time, message or time of day',
 			options: [
-				{ type: 'dropdown', id: 'what', label: 'Item', default: 'TIME', choices: [{ id: 'TIME', label: 'Time' }, { id: 'MSG', label: 'Message' }] },
+				{ type: 'dropdown', id: 'what', label: 'Item', default: 'TIME', choices: [{ id: 'TIME', label: 'Time' }, { id: 'MSG', label: 'Message' }, { id: 'CLOCK', label: 'Time of day' }] },
 				{
 					type: 'dropdown',
 					id: 'dir',
@@ -222,7 +222,34 @@ export function getActions(self) {
 				else self.send('MSGSIZE ' + (a.options.how === 'up' ? '+' : '-') + v)
 			},
 		},
-		layout_reset: simple('Reset position and zoom (time and message)', 'LAYOUT RESET'),
+		clock_size: {
+			name: 'Time of day zoom',
+			options: [
+				{
+					type: 'dropdown',
+					id: 'how',
+					label: 'Change',
+					default: 'up',
+					choices: [
+						{ id: 'up', label: 'Bigger' },
+						{ id: 'down', label: 'Smaller' },
+						{ id: 'set', label: 'Set to' },
+					],
+				},
+				{ type: 'number', id: 'v', label: 'Percent (step or value)', default: 20, min: 1, max: 400 },
+			],
+			callback: (a) => {
+				const v = Number(a.options.v) || 20
+				if (a.options.how === 'set') self.send('CLOCKSIZE ' + v)
+				else self.send('CLOCKSIZE ' + (a.options.how === 'up' ? '+' : '-') + v)
+			},
+		},
+		clock_color: {
+			name: 'Time of day colour',
+			options: [{ type: 'colorpicker', id: 'c', label: 'Colour', default: 0xbfbfbf }],
+			callback: (a) => self.send('CLOCKCOLOR #' + (Number(a.options.c) >>> 0).toString(16).padStart(6, '0').slice(-6)),
+		},
+		layout_reset: simple('Reset position and zoom (time, message, time of day)', 'LAYOUT RESET'),
 		time_format: {
 			name: 'Time format',
 			options: [

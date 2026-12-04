@@ -1,4 +1,4 @@
-# NL Event Timer – Bitfocus Companion module (v0.6)
+# NL Event Timer – Bitfocus Companion module (v0.6.1)
 
 Actions, feedbacks, variables and more than 70 ready-made, colour-coded button presets for
 [NL Event Timer](https://github.com/nlappsae/NL-Event-Timer). See `companion/HELP.md` for setup,
@@ -12,8 +12,8 @@ Download the package for your Companion version from the
 
 | Companion | Package |
 | --- | --- |
-| 4.x | `nltimer-0.6-companion4.tgz` |
-| 3.4 – 3.5 | `nltimer-0.6-companion3.tgz` |
+| 4.x | `nltimer-0.6.1-companion4.tgz` |
+| 3.4 – 3.5 | `nltimer-0.6.1-companion3.tgz` |
 
 In Companion open **Modules** → **Import module package**, choose the `.tgz`, then add an
 **NL Event Timer** connection and enter the IP address of the timer computer (port 6100).
@@ -28,7 +28,7 @@ npm install
 npm run package
 ```
 
-This creates `nltimer-0.6.0.tgz` using `@companion-module/base` ~1.10 (runs on Companion 3.4 and
+This creates `nltimer-0.6.1.tgz` using `@companion-module/base` ~1.10 (runs on Companion 3.4 and
 later). The Companion 4 package is the same source built against `@companion-module/base` 1.12 with
 `"type": "node22"` in `companion/manifest.json`.
 

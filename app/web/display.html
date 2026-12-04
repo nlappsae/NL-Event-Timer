@@ -135,6 +135,10 @@ __SEGJS__
     if (clockMode) { segText(time, s.clock); time.style.color = '#F2F2F2'; time.classList.remove('blink'); }
     else { segText(time, s.remaining); time.style.color = color; time.classList.toggle('blink', blinkZero); }
     tod.style.display = (timerMode && st.showClock) ? 'block' : 'none';
+    // Time of day: colour, size (100% = 4.5% of the screen height) and position.
+    tod.style.color = st.clockColor || '';
+    tod.style.fontSize = (4.5 * (st.clockSize || 100) / 100) + 'vh';
+    tod.style.transform = (st.clockX || st.clockY) ? 'translate(' + (st.clockX||0) + 'vw,' + (st.clockY||0) + 'vh)' : '';
     segText(tod, s.clock);
 
     // background picture

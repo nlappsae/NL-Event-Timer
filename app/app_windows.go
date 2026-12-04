@@ -545,6 +545,15 @@ func (a *app) onMessage(v *view, raw string) {
 			log.Printf("clock: Windows reports UTC%+.2g h; Go's own setting was UTC%+.2g h", float64(t.O)/60, float64(goOff)/3600)
 			a.push()
 		}
+	case "copy": // copy text (the web view address) to the clipboard
+		if v == a.vControl && len(m.D) <= 2000 {
+			ok := true
+			if err := setClipboardText(a.hControl, m.D); err != nil {
+				ok = false
+				log.Printf("copy to clipboard: %v", err)
+			}
+			v.c.Eval(fmt.Sprintf("window.nlCopied&&window.nlCopied(%t)", ok))
+		}
 	case "noticeSeen":
 		a.notice = ""
 	case "err":

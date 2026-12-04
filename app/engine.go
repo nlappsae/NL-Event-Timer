@@ -11,12 +11,14 @@ import (
 )
 
 const (
-	MaxSeconds  = 99*3600 + 59*60 + 59
-	MinTimeSize = 30
-	MaxTimeSize = 200
-	MinMsgSize  = 20
-	MaxMsgSize  = 200
-	MaxPos      = 50 // position offsets: ±50 % of the screen
+	MaxSeconds   = 99*3600 + 59*60 + 59
+	MinTimeSize  = 30
+	MaxTimeSize  = 200
+	MinMsgSize   = 20
+	MaxMsgSize   = 200
+	MinClockSize = 20
+	MaxClockSize = 400
+	MaxPos       = 50 // position offsets: ±50 % of the screen
 )
 
 const (
@@ -622,9 +624,11 @@ func (e *Engine) Snapshot() Snapshot {
 //	PROGRESS ON|OFF|TOGGLE   CLOCKDISPLAY ON|OFF|TOGGLE
 //	SIZE <30-200> | SIZE +5 | SIZE -5   (time zoom, %)
 //	MSGSIZE <20-200> | MSGSIZE +5 | MSGSIZE -5
-//	TIMEPOS <x> <y> | MSGPOS <x> <y>   offsets in % of the screen (−50…50), or RESET
-//	NUDGE TIME|MSG LEFT|RIGHT|UP|DOWN [step %]
-//	LAYOUT RESET          time and message back to their normal place and size
+//	CLOCKSIZE <20-400> | CLOCKSIZE +10   time of day shown with the timer
+//	TIMEPOS <x> <y> | MSGPOS <x> <y> | CLOCKPOS <x> <y>   offsets in % of the screen (−50…50), or RESET
+//	NUDGE TIME|MSG|CLOCK LEFT|RIGHT|UP|DOWN [step %]
+//	CLOCKCOLOR #RRGGBB    colour of the time of day
+//	LAYOUT RESET          time, message and time of day back to their normal place and size
 //	FORMAT HMS|AUTO|MS    hh:mm:ss, mm:ss under an hour, always mm:ss
 //	TRANSPARENT ON|OFF|TOGGLE
 //	THRESHOLD <time>      COLOR NORMAL|WARNING|ZERO #RRGGBB
@@ -770,7 +774,7 @@ func (e *Engine) Exec(line string) (string, error) {
 			return "", err
 		}
 		e.UpdateSettings(func(s *Settings) { s.HideHours = v })
-	case "SIZE", "MSGSIZE":
+	case "SIZE", "MSGSIZE", "CLOCKSIZE":
 		n, err := num()
 		if err != nil {
 			return "", err
@@ -780,6 +784,8 @@ func (e *Engine) Exec(line string) (string, error) {
 			p, lo, hi := &s.TimeSize, MinTimeSize, MaxTimeSize
 			if verb == "MSGSIZE" {
 				p, lo, hi = &s.MsgSize, MinMsgSize, MaxMsgSize
+			} else if verb == "CLOCKSIZE" {
+				p, lo, hi = &s.ClockSize, MinClockSize, MaxClockSize
 			}
 			v := n
 			if rel {
@@ -787,7 +793,7 @@ func (e *Engine) Exec(line string) (string, error) {
 			}
 			*p = max(lo, min(hi, v))
 		})
-	case "TIMEPOS", "MSGPOS":
+	case "TIMEPOS", "MSGPOS", "CLOCKPOS":
 		var x, y float64
 		if !strings.EqualFold(arg, "RESET") {
 			f := strings.Fields(strings.ReplaceAll(arg, ",", " "))
@@ -802,16 +808,19 @@ func (e *Engine) Exec(line string) (string, error) {
 			}
 		}
 		e.UpdateSettings(func(s *Settings) {
-			if verb == "TIMEPOS" {
+			switch verb {
+			case "TIMEPOS":
 				s.TimeX, s.TimeY = clampPos(x), clampPos(y)
-			} else {
+			case "MSGPOS":
 				s.MsgX, s.MsgY = clampPos(x), clampPos(y)
+			default:
+				s.ClockX, s.ClockY = clampPos(x), clampPos(y)
 			}
 		})
 	case "NUDGE": // NUDGE TIME|MSG LEFT|RIGHT|UP|DOWN [step]
 		f := strings.Fields(strings.ToUpper(arg))
 		if len(f) < 2 || len(f) > 3 {
-			return "", fmt.Errorf("use NUDGE TIME|MSG LEFT|RIGHT|UP|DOWN [step]")
+			return "", fmt.Errorf("use NUDGE TIME|MSG|CLOCK LEFT|RIGHT|UP|DOWN [step]")
 		}
 		step := 1.0
 		if len(f) == 3 {
@@ -839,8 +848,10 @@ func (e *Engine) Exec(line string) (string, error) {
 			e.UpdateSettings(func(s *Settings) { s.TimeX, s.TimeY = clampPos(s.TimeX+dx), clampPos(s.TimeY+dy) })
 		case "MSG", "MESSAGE":
 			e.UpdateSettings(func(s *Settings) { s.MsgX, s.MsgY = clampPos(s.MsgX+dx), clampPos(s.MsgY+dy) })
+		case "CLOCK", "TOD":
+			e.UpdateSettings(func(s *Settings) { s.ClockX, s.ClockY = clampPos(s.ClockX+dx), clampPos(s.ClockY+dy) })
 		default:
-			return "", fmt.Errorf("use NUDGE TIME or NUDGE MSG")
+			return "", fmt.Errorf("use NUDGE TIME, NUDGE MSG or NUDGE CLOCK")
 		}
 	case "LAYOUT":
 		if !strings.EqualFold(arg, "RESET") {
@@ -848,9 +859,18 @@ func (e *Engine) Exec(line string) (string, error) {
 		}
 		d := DefaultSettings()
 		e.UpdateSettings(func(s *Settings) {
-			s.TimeX, s.TimeY, s.MsgX, s.MsgY = 0, 0, 0, 0
-			s.TimeSize, s.MsgSize = d.TimeSize, d.MsgSize
+			s.TimeX, s.TimeY, s.MsgX, s.MsgY, s.ClockX, s.ClockY = 0, 0, 0, 0, 0, 0
+			s.TimeSize, s.MsgSize, s.ClockSize = d.TimeSize, d.MsgSize, d.ClockSize
 		})
+	case "CLOCKCOLOR", "CLOCKCOLOUR":
+		c := strings.TrimSpace(arg)
+		if !strings.HasPrefix(c, "#") {
+			c = "#" + c
+		}
+		if !hexColor.MatchString(c) {
+			return "", fmt.Errorf("use CLOCKCOLOR #RRGGBB")
+		}
+		e.UpdateSettings(func(s *Settings) { s.ClockColor = strings.ToUpper(c) })
 	case "FORMAT":
 		hide, mins := false, false
 		switch strings.ToUpper(strings.ReplaceAll(arg, " ", "")) {
@@ -935,7 +955,7 @@ func (e *Engine) Exec(line string) (string, error) {
 	case "VERSION":
 		return "VERSION " + AppVersion, nil
 	case "HELP":
-		return "OK commands: START PAUSE TOGGLE RESET SET PRESET PRESETGO JOG MSG QUICKMSG CLEAR MODE PROGRESS CLOCKDISPLAY SIZE MSGSIZE TIMEPOS MSGPOS NUDGE LAYOUT FORMAT TRANSPARENT NEGATIVE THRESHOLD COLOR AUTOCLEAR TAKEOVER DISPLAY STATE VERSION", nil
+		return "OK commands: START PAUSE TOGGLE RESET SET PRESET PRESETGO JOG MSG QUICKMSG CLEAR MODE PROGRESS CLOCKDISPLAY SIZE MSGSIZE TIMEPOS MSGPOS CLOCKSIZE CLOCKPOS CLOCKCOLOR NUDGE LAYOUT FORMAT TRANSPARENT NEGATIVE THRESHOLD COLOR AUTOCLEAR TAKEOVER DISPLAY STATE VERSION", nil
 	default:
 		return "", fmt.Errorf("unknown command %s", verb)
 	}

@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const AppVersion = "0.6"
+const AppVersion = "0.6.1"
 
 // Settings are everything the operator can configure. They are saved as JSON
 // next to the exe (portable), or in %APPDATA%\NL Event Timer when that folder is
@@ -42,6 +42,10 @@ type Settings struct {
 	MsgSize        int       `json:"msgSize"`  // 20–200 % of the largest message size that fits
 	MsgX           float64   `json:"msgX"`     // message position, as for the time
 	MsgY           float64   `json:"msgY"`
+	ClockColor     string    `json:"clockColor"` // time of day shown with the timer
+	ClockSize      int       `json:"clockSize"`  // 20–400 % of its normal size
+	ClockX         float64   `json:"clockX"`     // its position, as for the time
+	ClockY         float64   `json:"clockY"`
 	TCPPort        int       `json:"tcpPort"`       // Companion / raw TCP
 	HTTPPort       int       `json:"httpPort"`      // web view + HTTP API
 	DisplayDevice  string    `json:"displayDevice"` // "" = automatic
@@ -83,6 +87,8 @@ func DefaultSettings() Settings {
 		ShowProgress:   true,
 		TimeSize:       90,
 		MsgSize:        100,
+		ClockColor:     "#BFBFBF",
+		ClockSize:      100,
 		TCPPort:        6100,
 		HTTPPort:       8181,
 		LastDuration:   900,
@@ -116,6 +122,10 @@ func (s *Settings) Sanitize() {
 	fixColor(&s.ColorWarning, d.ColorWarning)
 	fixColor(&s.ColorZero, d.ColorZero)
 	fixColor(&s.Background, d.Background)
+	fixColor(&s.ClockColor, d.ClockColor)
+	if s.ClockSize < MinClockSize || s.ClockSize > MaxClockSize {
+		s.ClockSize = d.ClockSize
+	}
 	if s.BgFit != "cover" && s.BgFit != "contain" {
 		s.BgFit = d.BgFit
 	}
@@ -134,7 +144,7 @@ func (s *Settings) Sanitize() {
 	if s.MsgSize < MinMsgSize || s.MsgSize > MaxMsgSize {
 		s.MsgSize = d.MsgSize
 	}
-	for _, p := range []*float64{&s.TimeX, &s.TimeY, &s.MsgX, &s.MsgY} {
+	for _, p := range []*float64{&s.TimeX, &s.TimeY, &s.MsgX, &s.MsgY, &s.ClockX, &s.ClockY} {
 		*p = clampPos(*p)
 	}
 	if s.TCPPort < 1 || s.TCPPort > 65535 {

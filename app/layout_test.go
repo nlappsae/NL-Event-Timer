@@ -72,8 +72,22 @@ func TestLayoutCommands(t *testing.T) {
 	if s = e.Settings(); s.MsgSize != MinMsgSize {
 		t.Fatalf("min message size: %d", s.MsgSize)
 	}
+	run("CLOCKPOS 40 -45")
+	run("NUDGE CLOCK DOWN 5")
+	run("CLOCKSIZE 250")
+	run("CLOCKCOLOR ffcc00")
+	if s = e.Settings(); s.ClockX != 40 || s.ClockY != -40 || s.ClockSize != 250 || s.ClockColor != "#FFCC00" {
+		t.Fatalf("clock: %v %v %d %s", s.ClockX, s.ClockY, s.ClockSize, s.ClockColor)
+	}
+	run("CLOCKSIZE +500")
+	if e.Settings().ClockSize != MaxClockSize {
+		t.Fatal("clock size not clamped")
+	}
 	run("LAYOUT RESET")
 	s = e.Settings()
+	if s.ClockX != 0 || s.ClockY != 0 || s.ClockSize != 100 || s.ClockColor != "#FFCC00" {
+		t.Fatalf("layout reset should move and size the clock back but keep its colour: %+v", s)
+	}
 	d := DefaultSettings()
 	if s.TimeX != 0 || s.TimeY != 0 || s.MsgX != 0 || s.MsgY != 0 || s.TimeSize != d.TimeSize || s.MsgSize != d.MsgSize {
 		t.Fatalf("layout reset: %+v", s)
@@ -86,7 +100,7 @@ func TestLayoutCommands(t *testing.T) {
 	if e.Settings().Transparent {
 		t.Fatal("transparent not toggled off")
 	}
-	for _, bad := range []string{"TIMEPOS 1", "TIMEPOS a b", "NUDGE TIME SIDEWAYS", "NUDGE CLOCK LEFT", "NUDGE TIME LEFT -1", "LAYOUT", "MSGSIZE big"} {
+	for _, bad := range []string{"TIMEPOS 1", "TIMEPOS a b", "NUDGE TIME SIDEWAYS", "NUDGE SCREEN LEFT", "CLOCKCOLOR red", "CLOCKSIZE big", "NUDGE TIME LEFT -1", "LAYOUT", "MSGSIZE big"} {
 		if _, err := e.Exec(bad); err == nil {
 			t.Errorf("%q accepted", bad)
 		}

@@ -1,5 +1,5 @@
-NL Event Timer v0.6 - event countdown timer for Windows 10 and 11
-=================================================================
+NL Event Timer v0.6.1 - event countdown timer for Windows 10 and 11
+===================================================================
 
 RUNNING IT
 - NL Event Timer.exe is portable: copy it anywhere (USB stick is fine) and double-click. No install.
@@ -21,6 +21,15 @@ RUNNING IT
     NL Event Timer crash.txt              only appears after a serious error
   Send the log (and crash file, if there is one) if something goes wrong.
 - If the exe's folder is read-only, these files go to %APPDATA%\NL Event Timer instead.
+
+NEW IN v0.6.1
+- Time of day on the output: change its colour, size and position. Use the
+  Position... button (Time of day section, with a "Show on the output" switch and
+  a colour), or the new "Time of day" colour in Settings > Colours.
+- The web view address at the bottom right of the control window copies itself
+  when you click it. Settings > Remote control lists the web view and control page
+  addresses, each with a Copy button.
+- Companion: Time of day buttons on the Position page (module v0.6.1).
 
 NEW IN v0.6
 - Position and size: the Position... button (next to Time size) moves the time and
